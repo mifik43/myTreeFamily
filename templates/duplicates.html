@@ -1,34 +1,64 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Возможные дубликаты в дереве «{{ tree.name }}»</h1>
-{% if duplicates %}
-    <p>Найдено групп: {{ duplicates|length }}</p>
-    {% for group in duplicates %}
-        <div class="card mb-3">
-            <div class="card-header">
-                <strong>{{ group[0].name }} {{ group[0].patronymic or '' }}</strong> 
-                (год рождения: {{ group[0].birth_year or 'неизвестен' }})
-            </div>
-            <ul class="list-group list-group-flush">
-                {% for p in group %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <a href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>
-                        <span>{{ p.birth_display }}</span>
-                        {% if not loop.first %}
-                            <form method="POST" action="{{ url_for('person.merge_persons') }}"
-                                  onsubmit="return confirm('Объединить {{ group[0].full_name }} и {{ p.full_name }}?');">
-                                <input type="hidden" name="primary_id" value="{{ group[0].id }}">
-                                <input type="hidden" name="secondary_id" value="{{ p.id }}">
-                                <button type="submit" class="btn btn-sm btn-warning">Объединить с первым</button>
-                            </form>
-                        {% endif %}
-                    </li>
-                {% endfor %}
-            </ul>
+<div class="page-head">
+    <h1>Дубликаты</h1>
+    <a class="btn btn-outline-primary" href="{{ url_for('person.view_merge_requests') }}">Запросы на слияние</a>
+</div>
+<p class="text-secondary">Сравниваем имя и фамилию, включая девичью. Если указаны отчество и дата рождения, проверяем и их.</p>
+
+<h2>В дереве «{{ tree.name }}»</h2>
+{% for first, second in local %}
+    <form method="post" class="card card-body mb-3" action="{{ url_for('person.merge_persons') }}"
+          onsubmit="return confirm('Объединить карточки? Невыбранная запись будет удалена. Отменить это действие нельзя.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p>Выберите основную карточку. В неё перейдут связи, фотографии и недостающие данные. При расхождениях сохранятся значения основной карточки.</p>
+        {% for p in (first, second) %}
+        <div class="mb-2">
+            <label><input type="radio" name="primary_id" value="{{ p.id }}" {% if loop.first %}checked{% endif %}>
+                {{ p.full_name }} · {{ p.birth_display }} · {{ p.birth_city or 'Город не указан' }}</label>
+            <a href="{{ url_for('person.person_detail', person_id=p.id) }}">Карточка №{{ p.id }}</a>
         </div>
-    {% endfor %}
+        {% endfor %}
+        <input type="hidden" name="pair_id" value="{{ first.id }}">
+        <input type="hidden" name="pair_id" value="{{ second.id }}">
+        <button class="btn btn-outline-danger align-self-start">Объединить карточки</button>
+    </form>
 {% else %}
-    <p>Дубликатов не найдено.</p>
+    <p>В этом дереве совпадений нет.</p>
+{% endfor %}
+
+<h2 class="mt-4">В других деревьях</h2>
+{% if external %}
+<p>Получатель увидит ФИО, дату и город рождения вашей персоны. После подтверждения обе карточки один раз обменяются недостающими данными о рождении. Связи, фото и заметки останутся в своих деревьях.</p>
 {% endif %}
-<a href="{{ url_for('main.tree_detail') }}" class="btn btn-secondary">Назад к дереву</a>
+{% for source, target in external %}
+    <div class="card card-body mb-3">
+        <div class="row align-items-center g-3">
+            <div class="col-md">
+                <small class="text-secondary">Ваша карточка</small><br>
+                <a href="{{ url_for('person.person_detail', person_id=source.id) }}">{{ source.full_name }}</a><br>
+                {{ source.date_input('birth') or 'Дата неизвестна' }} · {{ source.birth_city or 'Город не указан' }}
+            </div>
+            <div class="col-md">
+                <small class="text-secondary">Владелец · {{ target.tree.owner.username }}</small><br>
+                <strong>{{ target.full_name }}</strong><br>
+                {{ target.birth_year or 'Год неизвестен' }}
+            </div>
+            <div class="col-md-auto">
+                {% set status = states.get((source.id, target.id)) %}
+                {% if status %}
+                    <a href="{{ url_for('person.view_merge_requests') }}">{{ 'Объединены' if status == 'accepted' else 'Ожидает решения' }}</a>
+                {% else %}
+                    <form method="post" action="{{ url_for('person.send_merge_request', target_person_id=target.id, source_person_id=source.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-primary">Предложить объединение</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% else %}
+    <p>В других деревьях совпадений нет.</p>
+{% endfor %}
+<a href="{{ url_for('main.tree_detail') }}">Вернуться к дереву</a>
 {% endblock %}

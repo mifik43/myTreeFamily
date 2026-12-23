@@ -1,0 +1,1841 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<GenoPro>
+  <Software>GenoPro
+    <Name>GenoPro® - Picture Your Family Tree!(TM)</Name>
+    <Version>3.0.0.2</Version>
+    <Address>http://www.genopro.com</Address>
+  </Software>
+  <Date>23 Feb 2018</Date>
+
+<Global>
+  <Name>
+    <Full Format="%T %F (%N) %M %L (%L2) %S"/>
+    <Display Format="%F %M %L (%L2)" Lines="3"/>
+  </Name>
+  <Font>Arial</Font>
+  <Display>
+    <Tag>YoB_YoD</Tag>
+    <Colors>
+      <Gender Symbol="#000000" Text="#000000" Fill="#FFFFFF">
+        <Fill>
+          <Top Left="#FF0000" Right="#FF0000"/>
+          <Bottom Left="#FF0000" Right="#FF0000"/>
+        </Fill>
+      </Gender>
+      <Border Outline="#6E6EFF">
+        <Fill>#FFFF80</Fill>
+      </Border>
+      <Label Top="#000000" Bottom="#000000">
+        <Fill Top="#FFFFFF" Bottom="#FFFFFF"/>
+      </Label>
+    </Colors>
+  </Display>
+  <ActiveGenoMap>GenoMap1</ActiveGenoMap>
+</Global>
+<GenoMaps>
+<GenoMap Name="GenoMap1" Zoom="195" Position="-442,932" BoundaryRect="-1809,1660,558,417"/>
+</GenoMaps>
+<Individuals>
+<Individual ID="ind00001">
+  <Name>Лобов&#32; Игорь Борисович
+    <Display Lines="4">Лобов&#32; Игорь Борисович</Display>
+    <First>Лобов&#32;</First>
+    <Middle>Игорь</Middle>
+    <Last>Борисович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-773,1360,-725,1306">-749,1339</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>12 May 1940</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00002">
+  <Name>Кутузова Инесса Григорьевна
+    <Display>Кутузова Инесса Григорьевна</Display>
+    <First>Кутузова</First>
+    <Middle>Инесса</Middle>
+    <Last>Григорьевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-476,1182,-424,1128">-450,1161</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>15 Nov 1939</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00003">
+  <Name>Лобова Екатерина Игоревна
+    <Display>Лобова Екатерина Игоревна</Display>
+    <First>Лобова</First>
+    <Middle>Екатерина</Middle>
+    <Last>Игоревна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-744,991,-696,937">-720,970</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>24 Nov 1975</Date>
+  </Birth>
+  <Occupations>occu00001</Occupations>
+</Individual>
+<Individual ID="ind00004">
+  <Name>Лобов Денис Игоревич
+    <Display>Лобов Денис Игоревич</Display>
+    <First>Лобов</First>
+    <Middle>Денис</Middle>
+    <Last>Игоревич</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-662,991,-618,937">-640,970</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>26 Sep 1968</Date>
+  </Birth>
+  <Occupations>occu00002</Occupations>
+</Individual>
+<Individual ID="ind00005">
+  <Name>Лисовская Елена Альбертовна
+    <Display>Лисовская Елена Альбертовна</Display>
+    <First>Лисовская</First>
+    <Middle>Елена</Middle>
+    <Last>Альбертовна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-548,991,-493,937">-520,970</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>24 Mar 1971</Date>
+  </Birth>
+  <Occupations>occu00003</Occupations>
+</Individual>
+<Individual ID="ind00006">
+  <Name>Валерия Денисовна Лобова
+    <Display>Валерия Денисовна Лобова</Display>
+    <First>Валерия</First>
+    <Middle>Денисовна</Middle>
+    <Last>Лобова</Last>
+  </Name>
+  <Pictures Primary="pic00001">pic00001</Pictures>
+  <Position z="120" Size="T" BoundaryRect="-594,861,-546,807">-570,840</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>16 Oct 1998</Date>
+  </Birth>
+  <Occupations>occu00004</Occupations>
+</Individual>
+<Individual ID="ind00007">
+  <Name>Лисовский Альберт Александрович
+    <Display>Лисовский Альберт Александрович</Display>
+    <First>Лисовский</First>
+    <Middle>Альберт</Middle>
+    <Last>Александрович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-411,1100,-349,1047">-380,1080</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Occupations>occu00005</Occupations>
+</Individual>
+<Individual ID="ind00008">
+  <Name>Лисовская Татьяна Матвеевна
+    <Display>Лисовская Татьяна Матвеевна</Display>
+    <First>Лисовская</First>
+    <Middle>Татьяна</Middle>
+    <Last>Матвеевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-305,1100,-256,1047">-280,1080</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+</Individual>
+<Individual ID="ind00009">
+  <Name>Лобов&#32; Борис&#32; Петрович
+    <Display>Лобов&#32; Борис&#32; Петрович</Display>
+    <First>Лобов&#32;</First>
+    <Middle>Борис&#32;</Middle>
+    <Last>Петрович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1043,1481,-998,1427">-1020,1460</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>9 Jan 1906</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Cause>Unknown</Cause>
+  </Death>
+</Individual>
+<Individual ID="ind00010">
+  <Name>Лобова (Декусар) Евгения&#32; Степановна
+    <Display>Лобова (Декусар) Евгения&#32; Степановна</Display>
+    <First>Лобова (Декусар)</First>
+    <Middle>Евгения&#32;</Middle>
+    <Last>Степановна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-654,1471,-587,1417">-620,1450</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>11 Dec 1909</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+</Individual>
+<Individual ID="ind00011">
+  <Name>Лобов Олег Борисович
+    <Display>Лобов Олег Борисович</Display>
+    <First>Лобов</First>
+    <Middle>Олег</Middle>
+    <Last>Борисович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-654,1351,-606,1297">-630,1330</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>3 Jun 1936</Date>
+  </Birth>
+  <Occupations>occu00006</Occupations>
+</Individual>
+<Individual ID="ind00012">
+  <Name>Лобова Валентина
+    <Display>Лобова Валентина</Display>
+    <First>Лобова</First>
+    <Middle>Валентина</Middle>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-465,1370,-416,1323">-440,1350</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Occupations>occu00007</Occupations>
+</Individual>
+<Individual ID="ind00013">
+  <Name>Лобова Марина Олеговна
+    <Display>Лобова Марина Олеговна</Display>
+    <First>Лобова</First>
+    <Middle>Марина</Middle>
+    <Last>Олеговна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-553,1270,-507,1217">-530,1250</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+</Individual>
+<Individual ID="ind00014">
+  <Name>Лобова Наталия Олеговна
+    <Display>Лобова Наталия Олеговна</Display>
+    <First>Лобова</First>
+    <Middle>Наталия</Middle>
+    <Last>Олеговна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-483,1270,-437,1217">-460,1250</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+</Individual>
+<Individual ID="ind00015">
+  <Name>Кутузов&#32; Григорий Александрович
+    <Display>Кутузов&#32; Григорий Александрович</Display>
+    <First>Кутузов&#32;</First>
+    <Middle>Григорий</Middle>
+    <Last>Александрович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-211,1231,-149,1177">-180,1210</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>30 Sep 1906</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>31 Aug 1968</Date>
+    <Cause>Accident</Cause>
+  </Death>
+  <Occupations>occu00008</Occupations>
+</Individual>
+<Individual ID="ind00016">
+  <Name>Кутузова (Гришан) Мария Семеновна
+    <Display>Кутузова (Гришан) Мария Семеновна</Display>
+    <First>Кутузова (Гришан)</First>
+    <Middle>Мария</Middle>
+    <Last>Семеновна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-22,1201,41,1147">10,1180</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>7 Nov 1915</Date>
+  </Birth>
+  <Occupations>occu00009</Occupations>
+</Individual>
+<Individual ID="ind00017">
+  <Name>Гришан Семен
+    <Display>Гришан Семен</Display>
+    <First>Гришан</First>
+    <Middle>Семен</Middle>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="28,1331,72,1283">50,1310</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>1943</Date>
+    <Cause>Medical</Cause>
+  </Death>
+  <Occupations>occu00010</Occupations>
+</Individual>
+<Individual ID="ind00018">
+  <Name>Гришан Евдокия Алексеевна
+    <Display>Гришан Евдокия Алексеевна</Display>
+    <First>Гришан</First>
+    <Middle>Евдокия</Middle>
+    <Last>Алексеевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="434,1331,486,1277">460,1310</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>14 Mar 1893</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>7 Oct 1972</Date>
+    <Cause>Natural</Cause>
+  </Death>
+  <Occupations>occu00011</Occupations>
+</Individual>
+<Individual ID="ind00019">
+  <Name>Гришан Анатолий Семенович
+    <Display>Гришан Анатолий Семенович</Display>
+    <First>Гришан</First>
+    <Middle>Анатолий</Middle>
+    <Last>Семенович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="115,1181,164,1127">140,1160</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1906</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>1941</Date>
+    <Cause>Murder</Cause>
+  </Death>
+  <Occupations>occu00012</Occupations>
+</Individual>
+<Individual ID="ind00020">
+  <Name>Гришан Нина Семеновна
+    <Display>Гришан Нина Семеновна</Display>
+    <First>Гришан</First>
+    <Middle>Нина</Middle>
+    <Last>Семеновна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="185,1181,234,1127">210,1160</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1909</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00021">
+  <Name>Гришан Владимир Семенович
+    <Display>Гришан Владимир Семенович</Display>
+    <First>Гришан</First>
+    <Middle>Владимир</Middle>
+    <Last>Семенович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="345,1081,394,1027">370,1060</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1914</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>1960</Date>
+    <Cause>Medical</Cause>
+  </Death>
+  <Occupations>occu00013</Occupations>
+</Individual>
+<Individual ID="ind00022">
+  <Name>Гришан Евгений Семенович
+    <Display>Гришан Евгений Семенович</Display>
+    <First>Гришан</First>
+    <Middle>Евгений</Middle>
+    <Last>Семенович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="275,1181,324,1127">300,1160</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1921</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Cause>Unknown</Cause>
+  </Death>
+  <Occupations>occu00014</Occupations>
+</Individual>
+<Individual ID="ind00023">
+  <Name>Гришан Валентин Семенович
+    <Display>Гришан Валентин Семенович</Display>
+    <First>Гришан</First>
+    <Middle>Валентин</Middle>
+    <Last>Семенович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="405,1211,454,1157">430,1190</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1924</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>1953</Date>
+    <Cause>Medical</Cause>
+  </Death>
+  <Occupations>occu00015</Occupations>
+</Individual>
+<Individual ID="ind00024">
+  <Name>Гришан Виктория Владимировна
+    <Display>Гришан Виктория Владимировна</Display>
+    <First>Гришан</First>
+    <Middle>Виктория</Middle>
+    <Last>Владимировна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="420,961,480,907">450,940</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1936</Date>
+  </Birth>
+  <Occupations>occu00016</Occupations>
+</Individual>
+<Individual ID="ind00025">
+  <Position z="120" Size="T" BoundaryRect="442,1078,478,1042">460,1060</Position>
+  <Gender>F</Gender>
+</Individual>
+<Individual ID="ind00026">
+  <Name>Гришан Ольга Емельяновна
+    <Display>Гришан Ольга Емельяновна</Display>
+    <First>Гришан</First>
+    <Middle>Ольга</Middle>
+    <Last>Емельяновна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="502,1221,558,1167">530,1200</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1925</Date>
+  </Birth>
+  <Occupations>occu00017</Occupations>
+</Individual>
+<Individual ID="ind00027">
+  <Name>Гришан Анатолий Валентинович
+    <Display>Гришан Анатолий Валентинович</Display>
+    <First>Гришан</First>
+    <Middle>Анатолий</Middle>
+    <Last>Валентинович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="491,1111,549,1057">520,1090</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1951</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>1986</Date>
+    <Cause>Medical</Cause>
+  </Death>
+  <Occupations>occu00018</Occupations>
+</Individual>
+<Individual ID="ind00028">
+  <Name>Лобов Петр Яковлевич
+    <Display>Лобов Петр Яковлевич</Display>
+    <First>Лобов</First>
+    <Middle>Петр</Middle>
+    <Last>Яковлевич</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1135,1660,-1086,1607">-1110,1640</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Cause>Unknown</Cause>
+  </Death>
+  <Occupations>occu00019</Occupations>
+</Individual>
+<Individual ID="ind00029">
+  <Position z="120" Size="T" BoundaryRect="-1010,1640,-970,1600">-990,1620</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <IsDead>Y</IsDead>
+</Individual>
+<Individual ID="ind00030">
+  <Name>Виноградова (Лобова) Вера Петровна
+    <Display>Виноградова (Лобова) Вера Петровна</Display>
+    <First>Виноградова (Лобова)</First>
+    <Middle>Вера</Middle>
+    <Last>Петровна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1599,1660,-1541,1607">-1570,1640</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <IsDead>Y</IsDead>
+  <Occupations>occu00020</Occupations>
+</Individual>
+<Individual ID="ind00031">
+  <Name>Виноградов Алексей Иванович
+    <Display>Виноградов Алексей Иванович</Display>
+    <First>Виноградов</First>
+    <Middle>Алексей</Middle>
+    <Last>Иванович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1696,1650,-1645,1597">-1670,1630</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <IsDead>Y</IsDead>
+  <Occupations>occu00021</Occupations>
+</Individual>
+<Individual ID="ind00032">
+  <Name>Руковишникова (Виноградова) Наталия Алексеевна
+    <Display Lines="4">Руковишникова (Виноградова) Наталия Алексеевна</Display>
+    <First>Руковишникова (Виноградова)</First>
+    <Middle>Наталия</Middle>
+    <Last>Алексеевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1631,1481,-1569,1421">-1600,1460</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>9 May 1932</Date>
+  </Birth>
+  <Occupations>occu00022</Occupations>
+</Individual>
+<Individual ID="ind00033">
+  <Name>Виноградова (Слепова) Нина Петровна
+    <Display>Виноградова (Слепова) Нина Петровна</Display>
+    <First>Виноградова (Слепова)</First>
+    <Middle>Нина</Middle>
+    <Last>Петровна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1420,1481,-1360,1427">-1390,1460</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>26 Sep 1928</Date>
+  </Birth>
+  <Occupations>occu00023</Occupations>
+</Individual>
+<Individual ID="ind00034">
+  <Name>Руковишников Ромуальд Борисович
+    <Display Lines="2">Руковишников Ромуальд Борисович</Display>
+    <First>Руковишников</First>
+    <Middle>Ромуальд</Middle>
+    <Last>Борисович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1809,1490,-1731,1443">-1770,1470</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Occupations>occu00024</Occupations>
+</Individual>
+<Individual ID="ind00035">
+  <Name>Руковишникова Елена Ромуальдовна
+    <Display>Руковишникова Елена Ромуальдовна</Display>
+    <First>Руковишникова</First>
+    <Middle>Елена</Middle>
+    <Last>Ромуальдовна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1781,1360,-1719,1307">-1750,1340</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Occupations>occu00025</Occupations>
+</Individual>
+<Individual ID="ind00036">
+  <Name>Руковишникова Ирина Ромуальдовна
+    <Display Lines="2">Руковишникова Ирина Ромуальдовна</Display>
+    <First>Руковишникова</First>
+    <Middle>Ирина</Middle>
+    <Last>Ромуальдовна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1669,1360,-1591,1313">-1630,1340</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Occupations>occu00026</Occupations>
+</Individual>
+<Individual ID="ind00037">
+  <Name>Слепов Николай Афанасьевич
+    <Display>Слепов Николай Афанасьевич</Display>
+    <First>Слепов</First>
+    <Middle>Николай</Middle>
+    <Last>Афанасьевич</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1288,1480,-1232,1427">-1260,1460</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Occupations>occu00027</Occupations>
+</Individual>
+<Individual ID="ind00038">
+  <Name>Слепова Татьяна Николаевна
+    <Display>Слепова Татьяна Николаевна</Display>
+    <First>Слепова</First>
+    <Middle>Татьяна</Middle>
+    <Last>Николаевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1336,1370,-1284,1317">-1310,1350</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Occupations>occu00028</Occupations>
+</Individual>
+<Individual ID="ind00039">
+  <Name>Стрекалова (Декусар) Александра Степановна
+    <Display>Стрекалова (Декусар) Александра Степановна</Display>
+    <First>Стрекалова (Декусар)</First>
+    <Middle>Александра</Middle>
+    <Last>Степановна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-530,1470,-450,1417">-490,1450</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <IsDead>Y</IsDead>
+  <Occupations>occu00029</Occupations>
+</Individual>
+<Individual ID="ind00040">
+  <Name>Декусар&#32; Мария Степановна
+    <Display>Декусар&#32; Мария Степановна</Display>
+    <First>Декусар&#32;</First>
+    <Middle>Мария</Middle>
+    <Last>Степановна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-356,1480,-305,1427">-330,1460</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <IsDead>Y</IsDead>
+  <Occupations>occu00030</Occupations>
+</Individual>
+<Individual ID="ind00041">
+  <Name>Декусар Борис Степанович
+    <Display>Декусар Борис Степанович</Display>
+    <First>Декусар</First>
+    <Middle>Борис</Middle>
+    <Last>Степанович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-256,1480,-205,1427">-230,1460</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Cause>Natural</Cause>
+  </Death>
+  <Occupations>occu00031</Occupations>
+</Individual>
+<Individual ID="ind00042">
+  <Name>Декусар Зинаида Степановна
+    <Display>Декусар Зинаида Степановна</Display>
+    <First>Декусар</First>
+    <Middle>Зинаида</Middle>
+    <Last>Степановна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-196,1480,-145,1427">-170,1460</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Cause>Natural</Cause>
+  </Death>
+  <Occupations>occu00032</Occupations>
+</Individual>
+<Individual ID="ind00043">
+  <Name>Декусар Степан
+    <Display>Декусар Степан</Display>
+    <First>Декусар</First>
+    <Middle>Степан</Middle>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-621,1620,-579,1573">-600,1600</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <IsDead>Y</IsDead>
+  <Occupations>occu00033</Occupations>
+</Individual>
+<Individual ID="ind00044">
+  <Name>Декусар (.....) ... ...
+    <Display>Декусар (.....) ... ...</Display>
+    <First>Декусар (.....)</First>
+    <Middle>...</Middle>
+    <Last>...</Last>
+  </Name>
+  <Position z="120" Size="S" BoundaryRect="-174,1614,-126,1542">-150,1590</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <IsDead>Y</IsDead>
+</Individual>
+<Individual ID="ind00045">
+  <Name>Кутузов Михаил Григорьевич
+    <Display>Кутузов Михаил Григорьевич</Display>
+    <First>Кутузов</First>
+    <Middle>Михаил</Middle>
+    <Last>Григорьевич</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-196,1051,-144,997">-170,1030</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>11 Mar 1944</Date>
+  </Birth>
+  <Occupations>occu00034</Occupations>
+</Individual>
+<Individual ID="ind00046">
+  <Name>Полковникова (Кутузова) Алефтина Григорьевна
+    <Display>Полковникова (Кутузова) Алефтина Григорьевна</Display>
+    <First>Полковникова (Кутузова)</First>
+    <Middle>Алефтина</Middle>
+    <Last>Григорьевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="90,1071,169,1017">130,1050</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>11 Dec 1937</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>13 Sep 1989</Date>
+    <Cause>Cancer</Cause>
+  </Death>
+  <Occupations>occu00035</Occupations>
+</Individual>
+<Individual ID="ind00047">
+  <Name>Полковников Вячеслав Константинович
+    <Display>Полковников Вячеслав Константинович</Display>
+    <First>Полковников</First>
+    <Middle>Вячеслав</Middle>
+    <Last>Константинович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="228,1081,291,1027">260,1060</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>22 Aug 1938</Date>
+  </Birth>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Date>2 Feb 1999</Date>
+    <Comment>Москва</Comment>
+  </Death>
+  <Occupations>occu00036</Occupations>
+</Individual>
+<Individual ID="ind00048">
+  <Name>Кутузова (Долинская) Надежда Николаевна
+    <Display Lines="4">Кутузова (Долинская) Надежда Николаевна</Display>
+    <First>Кутузова (Долинская)</First>
+    <Middle>Надежда</Middle>
+    <Last>Николаевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-127,971,-74,911">-100,950</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>9 Sep 1945</Date>
+  </Birth>
+  <Occupations>occu00037</Occupations>
+</Individual>
+<Individual ID="ind00049">
+  <Name>Чернова (Кутузова) Анна Михайловна
+    <Display>Чернова (Кутузова) Анна Михайловна</Display>
+    <First>Чернова (Кутузова)</First>
+    <Middle>Анна</Middle>
+    <Last>Михайловна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-202,851,-138,797">-170,830</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1 Jun 1968</Date>
+  </Birth>
+  <Occupations>occu00038</Occupations>
+</Individual>
+<Individual ID="ind00050">
+  <Name>Кутузова Анастасия Михайловна
+    <Display>Кутузова Анастасия Михайловна</Display>
+    <First>Кутузова</First>
+    <Middle>Анастасия</Middle>
+    <Last>Михайловна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-97,821,-44,767">-70,800</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1 Apr 1977</Date>
+  </Birth>
+  <Occupations>occu00039</Occupations>
+</Individual>
+<Individual ID="ind00051">
+  <Name>Ярославов Сергей
+    <Display>Ярославов Сергей</Display>
+    <First>Ярославов</First>
+    <Middle>Сергей</Middle>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-295,850,-246,803">-270,830</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Occupations>occu00040</Occupations>
+</Individual>
+<Individual ID="ind00052">
+  <Name>Чернова (Полковникова) Ирина Вячеславовна
+    <Display>Чернова (Полковникова) Ирина Вячеславовна</Display>
+    <First>Чернова (Полковникова)</First>
+    <Middle>Ирина</Middle>
+    <Last>Вячеславовна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="142,931,218,877">180,910</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>31 Oct 1960</Date>
+  </Birth>
+  <Occupations>occu00041</Occupations>
+</Individual>
+<Individual ID="ind00053">
+  <Name>Чернов Евгений Викторович
+    <Display>Чернов Евгений Викторович</Display>
+    <First>Чернов</First>
+    <Middle>Евгений</Middle>
+    <Last>Викторович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="274,931,325,877">300,910</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>8 Feb 1961</Date>
+  </Birth>
+  <Occupations>occu00042</Occupations>
+</Individual>
+<Individual ID="ind00054">
+  <Name>Чернов Александр Евгеньевич
+    <Display>Чернов Александр Евгеньевич</Display>
+    <First>Чернов</First>
+    <Middle>Александр</Middle>
+    <Last>Евгеньевич</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="275,791,325,737">300,770</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>29 May 1994</Date>
+  </Birth>
+  <Occupations>occu00043</Occupations>
+</Individual>
+<Individual ID="ind00055">
+  <Name>Чернов Алексей Евгеньевич
+    <Display>Чернов Алексей Евгеньевич</Display>
+    <First>Чернов</First>
+    <Middle>Алексей</Middle>
+    <Last>Евгеньевич</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="195,791,245,737">220,770</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>15 Apr 1984</Date>
+  </Birth>
+  <Occupations>occu00044</Occupations>
+</Individual>
+<Individual ID="ind00056">
+  <Name>Лисовский Александр Альбертович
+    <Display>Лисовский Александр Альбертович</Display>
+    <First>Лисовский</First>
+    <Middle>Александр</Middle>
+    <Last>Альбертович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-388,921,-333,867">-360,900</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1968</Date>
+  </Birth>
+  <Occupations>occu00045</Occupations>
+</Individual>
+<Individual ID="ind00057">
+  <Name>Виноградов Петр Алексеевич
+    <Display Lines="4">Виноградов Петр Алексеевич</Display>
+    <First>Виноградов</First>
+    <Middle>Петр</Middle>
+    <Last>Алексеевич</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-1386,1630,-1334,1577">-1360,1610</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <IsDead>Y</IsDead>
+</Individual>
+<Individual ID="ind00058">
+  <Name>Декусар Ольга Владимировна
+    <Display>Декусар Ольга Владимировна</Display>
+    <First>Декусар</First>
+    <Middle>Ольга</Middle>
+    <Last>Владимировна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-50,1460,10,1407">-20,1440</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <IsDead>Y</IsDead>
+  <Occupations>occu00046</Occupations>
+</Individual>
+<Individual ID="ind00059">
+  <Name>Декусар Кирилл Борисович
+    <Display>Декусар Кирилл Борисович</Display>
+    <First>Декусар</First>
+    <Middle>Кирилл</Middle>
+    <Last>Борисович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-354,1330,-306,1277">-330,1310</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <Occupations>occu00047</Occupations>
+</Individual>
+<Individual ID="ind00060">
+  <Name>Декусар Кира Борисовна
+    <Display>Декусар Кира Борисовна</Display>
+    <First>Декусар</First>
+    <Middle>Кира</Middle>
+    <Last>Борисовна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-264,1320,-216,1267">-240,1300</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+</Individual>
+<Individual ID="ind00061">
+  <Name>Декусар Зинаида&#32; Борисовна
+    <Display>Декусар Зинаида&#32; Борисовна</Display>
+    <First>Декусар</First>
+    <Middle>Зинаида&#32;</Middle>
+    <Last>Борисовна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-174,1320,-126,1267">-150,1300</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+</Individual>
+<Individual ID="ind00062">
+  <Name>Долинский&#32; Николай Николаевич
+    <Display>Долинский&#32; Николай Николаевич</Display>
+    <First>Долинский&#32;</First>
+    <Middle>Николай</Middle>
+    <Last>Николаевич</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-26,970,26,917">0,950</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Cause>Medical</Cause>
+  </Death>
+  <Occupations>occu00048</Occupations>
+</Individual>
+<Individual ID="ind00063">
+  <Name>Долинская Алевтина Григорьевна
+    <Display>Долинская Алевтина Григорьевна</Display>
+    <First>Долинская</First>
+    <Middle>Алевтина</Middle>
+    <Last>Григорьевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="54,970,106,917">80,950</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+</Individual>
+<Individual ID="ind00064">
+  <Name>Федорова&#32;&#32;&#32; (Долинская) Наталия Николаевна
+    <Display>Федорова&#32;&#32;&#32; (Долинская) Наталия Николаевна</Display>
+    <First>Федорова&#32;&#32;&#32; (Долинская)</First>
+    <Middle>Наталия</Middle>
+    <Last>Николаевна</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="11,690,88,637">50,670</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+</Individual>
+<Individual ID="ind00065">
+  <Name>Федоров Олег
+    <Display>Федоров Олег</Display>
+    <First>Федоров</First>
+    <Middle>Олег</Middle>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="248,690,292,643">270,670</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+<Individual ID="ind00066">
+  <Name>Федоров Александр Олегович
+    <Display>Федоров Александр Олегович</Display>
+    <First>Федоров</First>
+    <Middle>Александр</Middle>
+    <Last>Олегович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="135,470,185,417">160,450</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+<Individual ID="ind00067">
+  <Name>Декусар Кирилл Степанович
+    <Display>Декусар Кирилл Степанович</Display>
+    <First>Декусар</First>
+    <Middle>Кирилл</Middle>
+    <Last>Степанович</Last>
+  </Name>
+  <Position z="120" Size="T" BoundaryRect="-136,1480,-85,1427">-110,1460</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>M</Gender>
+  <IsDead>Y</IsDead>
+  <Death>
+    <Cause>Murder</Cause>
+  </Death>
+  <Occupations>occu00049</Occupations>
+</Individual>
+<Individual ID="ind00068">
+  <Name>Лукерия&#32; Денисовна Лобова
+    <Display>Лукерия&#32; Денисовна Лобова</Display>
+    <First>Лукерия&#32;</First>
+    <Middle>Денисовна</Middle>
+    <Last>Лобова</Last>
+  </Name>
+  <Position Size="T" BoundaryRect="-544,861,-496,807">-520,840</Position>
+  <Display>
+    <Flags Enable="b"/>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>14 Jan 2008</Date>
+    <Place>place00001</Place>
+  </Birth>
+</Individual>
+</Individuals>
+<Families>
+<Family ID="fam00001">
+  <Position z="110">-699,1061
+    <Top>
+      <Left>-769,1061</Left>
+      <Right>-441,1061</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+  <Comment>Лобовы</Comment>
+</Family>
+<Family ID="fam00002">
+  <Position z="110">-560,900
+    <Top>
+      <Left>-650,900</Left>
+      <Right>-510,900</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+  <Unions>marr00001</Unions>
+</Family>
+<Family ID="fam00003">
+  <Position z="110">-290,1000
+    <Top>
+      <Left>-390,1000</Left>
+      <Right>-260,1000</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00004">
+  <Position z="110">-700,1380
+    <Top>
+      <Left>-1050,1380</Left>
+      <Right>-610,1380</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00005">
+  <Position z="110">-540,1280
+    <Top>
+      <Left>-570,1280</Left>
+      <Right>-380,1280</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00006">
+  <Position z="110">-50,1100
+    <Top>
+      <Left>-200,1100</Left>
+      <Right>30,1100</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00007">
+  <Position z="110">260,1230
+    <Top>
+      <Left>0,1230</Left>
+      <Right>460,1230</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00008">
+  <Position z="110">420,980
+    <Top>
+      <Left>360,980</Left>
+      <Right>480,980</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00009">
+  <Position z="110">510,1130
+    <Top>
+      <Left>420,1130</Left>
+      <Right>540,1130</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00010">
+  <Position z="110">-1040,1560
+    <Top>
+      <Left>-1120,1560</Left>
+      <Right>-960,1560</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00011">
+  <Position z="110">-1620,1550
+    <Top>
+      <Left>-1680,1550</Left>
+      <Right>-1560,1550</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00012">
+  <Position z="110">-1680,1390
+    <Top>
+      <Left>-1790,1390</Left>
+      <Right>-1570,1390</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00013">
+  <Position z="110">-1330,1390
+    <Top>
+      <Left>-1430,1390</Left>
+      <Right>-1240,1390</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00014">
+  <Position z="110">-260,1510
+    <Top>
+      <Left>-640,1510</Left>
+      <Right>-110,1510</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00015">
+  <Position z="110">200,970
+    <Top>
+      <Left>120,970</Left>
+      <Right>280,970</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00016">
+  <Position z="110">-170,880
+    <Top>
+      <Left>-230,880</Left>
+      <Right>-90,880</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00017">
+  <Position z="110">-180,750
+    <Top>
+      <Left>-290,750</Left>
+      <Right>-160,750</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00018">
+  <Position z="110">250,830
+    <Top>
+      <Left>160,830</Left>
+      <Right>320,830</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00019">
+  <Position z="110">-1410,1550
+    <Top>
+      <Left>-1550,1550</Left>
+      <Right>-1350,1550</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00020">
+  <Position z="110">-210,1350
+    <Top>
+      <Left>-350,1350</Left>
+      <Right>-130,1350</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00021">
+  <Position z="110">40,870
+    <Top>
+      <Left>-20,870</Left>
+      <Right>100,870</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00022">
+  <Position z="110">180,510
+    <Top>
+      <Left>120,510</Left>
+      <Right>240,510</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+</Families>
+<Marriages>
+<Marriage ID="marr00001">
+  <Date>16 May 1998</Date>
+</Marriage>
+</Marriages>
+<PedigreeLinks>
+<PedigreeLink PedigreeLink="Parent" Family="fam00001" Individual="ind00001">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00001" Individual="ind00002">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00001" Individual="ind00003">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00001" Individual="ind00004">
+  <Position z="100" Size="T">
+    <Points>-660,1060, -640,1060</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00002" Individual="ind00004">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00002" Individual="ind00005">
+  <Position z="100" Size="T">
+    <Points>-520,920</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00002" Individual="ind00006">
+  <Position z="100" Size="T">
+    <Points>-570,870</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00003" Individual="ind00007">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00003" Individual="ind00008">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00003" Individual="ind00005">
+  <Position z="100" Size="T">
+    <Points>-350,990, -350,970</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00004" Individual="ind00009">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00004" Individual="ind00010">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00004" Individual="ind00001">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00005" Individual="ind00012">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00005" Individual="ind00013">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00005" Individual="ind00014">
+  <Position z="100" Size="T">
+    <Points>-460,1280</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00006" Individual="ind00015">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00006" Individual="ind00016">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00006" Individual="ind00002">
+  <Position z="100" Size="T">
+    <Points>-190,1090, -190,1080, -210,1080, -260,1160</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00007" Individual="ind00017">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00007" Individual="ind00018">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00007" Individual="ind00016">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00007" Individual="ind00019">
+  <Position z="100" Size="T">
+    <Points>140,1220</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00007" Individual="ind00020">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00007" Individual="ind00021">
+  <Position z="100" Size="T">
+    <Points>370,1100</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00007" Individual="ind00022">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00007" Individual="ind00023">
+  <Position z="100" Size="T">
+    <Points>430,1220</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00008" Individual="ind00021">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00008" Individual="ind00025">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00008" Individual="ind00024">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00009" Individual="ind00023">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00009" Individual="ind00026">
+  <Position z="100" Size="T">
+    <Points>530,1200</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00009" Individual="ind00027">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00010" Individual="ind00028">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00010" Individual="ind00009">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00012" Individual="ind00034">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00012" Individual="ind00032">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00012" Individual="ind00035">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00012" Individual="ind00036">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00013" Individual="ind00033">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00013" Individual="ind00037">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00013" Individual="ind00038">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00014" Individual="ind00043">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00014" Individual="ind00044">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00014" Individual="ind00010">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00014" Individual="ind00039">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00014" Individual="ind00040">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00014" Individual="ind00041">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00014" Individual="ind00042">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00006" Individual="ind00045">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00006" Individual="ind00046">
+  <Position z="100" Size="T">
+    <Points>-40,1050</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00015" Individual="ind00047">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00015" Individual="ind00046">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00016" Individual="ind00048">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00016" Individual="ind00045">
+  <Position z="100" Size="T">
+    <Points>-220,950, -180,950, -180,980</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00016" Individual="ind00049">
+  <Position z="100" Size="T">
+    <Points>-180,850</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00016" Individual="ind00050">
+  <Position z="100" Size="T">
+    <Points>-120,840, -120,820</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00017" Individual="ind00051">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00017" Individual="ind00049">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00015" Individual="ind00052">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00018" Individual="ind00052">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00018" Individual="ind00053">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00018" Individual="ind00054">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00003" Individual="ind00056">
+  <Position z="100" Size="T">
+    <Points>-300,950, -300,900</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00018" Individual="ind00055">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00004" Individual="ind00011">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00010" Individual="ind00030">
+  <Position z="100" Size="T">
+    <Points>-1080,1510, -1320,1640, -1340,1640</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00011" Individual="ind00032">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00011" Individual="ind00031">
+  <Position z="100" Size="T">
+    <Points>-1670,1620</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00010" Individual="ind00029">
+  <Position z="100" Size="T">
+    <Points>-990,1600</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00011" Individual="ind00030">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00019" Individual="ind00030">
+  <Position z="100" Size="T">
+    <Points>-1540,1580</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00019" Individual="ind00057">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00019" Individual="ind00033">
+  <Position z="100" Size="T">
+    <Points>-1390,1540</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00005" Individual="ind00011">
+  <Position z="100" Size="T">
+    <Points>-560,1280, -560,1330</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00020" Individual="ind00041">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00020" Individual="ind00058">
+  <Position z="100" Size="T">
+    <Points>-180,1350, -180,1370, -20,1370</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00020" Individual="ind00059">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00020" Individual="ind00060">
+  <Position z="100" Size="T">
+    <Points>-240,1340</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00020" Individual="ind00061">
+  <Position z="100" Size="T">
+    <Points>-150,1340</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00021" Individual="ind00062">
+  <Position z="100" Size="T">
+    <Points>-10,870</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00021" Individual="ind00063">
+  <Position z="100" Size="T">
+    <Points>90,870</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00021" Individual="ind00048">
+  <Position z="100" Size="T">
+    <Points>30,870, 30,840, -70,840</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00021" Individual="ind00064">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00022" Individual="ind00064">
+  <Position z="100" Size="T">
+    <Points>140,580</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00022" Individual="ind00065">
+  <Position z="100" Size="T">
+    <Points>210,580, 240,620</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00022" Individual="ind00066">
+  <Position z="100" Size="T"/>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Parent" Family="fam00019" Individual="ind00057">
+  <Position z="100" Size="T">
+    <Points>-1360,1590</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00014" Individual="ind00067">
+  <Position z="100" Size="T">
+    <Points>-110,1490</Points>
+  </Position>
+</PedigreeLink>
+<PedigreeLink PedigreeLink="Biological" Family="fam00002" Individual="ind00068">
+  <Position Size="T"/>
+</PedigreeLink>
+</PedigreeLinks>
+<Pictures>
+<Picture ID="pic00001">
+  <Path Relative="D:\FOTO\Lera5.jpg" FileUnique="Lera5.jpg" Report="pictures/Lera5.jpg">D:\FOTO\Lera5.jpg</Path>
+  <Name>АПРЕЛЬ 2000, 1.5 ГОДА</Name>
+</Picture>
+</Pictures>
+<Places>
+<Place ID="place00001">
+  <Name>Москва</Name>
+</Place>
+</Places>
+<Occupations>
+<Occupation ID="occu00001">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00002">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00003">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00004">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00005">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00006">
+  <Title>Павлоград, Украина</Title>
+</Occupation>
+<Occupation ID="occu00007">
+  <Title>Павлоград, Украина</Title>
+</Occupation>
+<Occupation ID="occu00008">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00009">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00010">
+  <Title>Иркутск</Title>
+</Occupation>
+<Occupation ID="occu00011">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00012">
+  <Title>Иркутск</Title>
+</Occupation>
+<Occupation ID="occu00013">
+  <Title>Казань</Title>
+</Occupation>
+<Occupation ID="occu00014">
+  <Title>Южно-Сахалинск</Title>
+</Occupation>
+<Occupation ID="occu00015">
+  <Title>Ровно, Украина</Title>
+</Occupation>
+<Occupation ID="occu00016">
+  <Title>Казань</Title>
+</Occupation>
+<Occupation ID="occu00017">
+  <Title>Ровно, Украина</Title>
+</Occupation>
+<Occupation ID="occu00018">
+  <Title>Ровно</Title>
+</Occupation>
+<Occupation ID="occu00019">
+  <Title>Калуга</Title>
+</Occupation>
+<Occupation ID="occu00020">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00021">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00022">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00023">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00024">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00025">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00026">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00027">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00028">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00029">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00030">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00031">
+  <Title>Ленинград</Title>
+</Occupation>
+<Occupation ID="occu00032">
+  <Title>Ленинград</Title>
+</Occupation>
+<Occupation ID="occu00033">
+  <Title>Калуга</Title>
+</Occupation>
+<Occupation ID="occu00034">
+  <Title>Монреаль, Канада</Title>
+</Occupation>
+<Occupation ID="occu00035">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00036">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00037">
+  <Title>Монреаль, Канада</Title>
+</Occupation>
+<Occupation ID="occu00038">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00039">
+  <Title>Монреаль Канада</Title>
+</Occupation>
+<Occupation ID="occu00040">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00041">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00042">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00043">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00044">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00045">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00046">
+  <Title>Ленинград</Title>
+</Occupation>
+<Occupation ID="occu00047">
+  <Title>Ленинград</Title>
+</Occupation>
+<Occupation ID="occu00048">
+  <Title>Москва</Title>
+</Occupation>
+<Occupation ID="occu00049">
+  <Title>Ленинград</Title>
+</Occupation>
+</Occupations>
+</GenoPro>

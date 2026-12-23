@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card card-body mx-auto mt-4" style="max-width: 36rem">
+    {% if invite %}
+        <h1>Приглашение в «{{ invite.tree.name }}»</h1>
+        {% if current_user.is_authenticated %}
+            <p>{{ current_user.username }}, {% if member %}у вас уже есть доступ к этому дереву.{% else %}вам предложена роль «{{ role_names[invite.role] }}».{% endif %}</p>
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-primary">{{ 'Открыть дерево' if member else 'Принять приглашение' }}</button>
+            </form>
+        {% else %}
+            <p>Ваши права после присоединения — {{ role_names[invite.role] | lower }}.</p>
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-primary" href="{{ url_for('auth.login', invite=invite.token) }}">Войти</a>
+                <a class="btn btn-outline-primary" href="{{ url_for('auth.register', invite=invite.token) }}">Зарегистрироваться</a>
+            </div>
+        {% endif %}
+    {% else %}
+        <h1>Приглашение недействительно</h1>
+        <p>Ссылка отозвана или уже использована. Попросите владельца дерева выдать новую.</p>
+        <a href="{{ url_for('main.index') }}">На главную</a>
+    {% endif %}
+</div>
+{% endblock %}

@@ -2,25 +2,17 @@
 {% block content %}
 <h1>{% if edit %}Редактирование{% else %}Добавление{% endif %} персоны в дереве «{{ tree.name }}»</h1>
 
-<style>
-    #deathFields {
-        display: none;
-    }
-    #is_dead:checked ~ #deathFields {
-        display: block;
-    }
-</style>
-
 <form method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="tree_context" value="{{ tree.id }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="row">
         <div class="col-md-6 mb-3">
             <label>Фамилия *</label>
-            <input type="text" name="surname" class="form-control" value="{{ person.surname if edit else '' }}" required>
+            <input type="text" name="surname" class="form-control" value="{{ (person.surname or '') if edit else '' }}" required>
         </div>
         <div class="col-md-6 mb-3">
             <label>Имя *</label>
-            <input type="text" name="name" class="form-control" value="{{ person.name if edit else '' }}" required>
+            <input type="text" name="name" class="form-control" value="{{ (person.name or '') if edit else '' }}" required>
         </div>
     </div>
 
@@ -31,7 +23,7 @@
 
     <div class="mb-3">
         <label>Девичья фамилия</label>
-        <input type="text" name="maiden_name" class="form-control" value="{{ person.maiden_name if edit else '' }}" placeholder="Только для женщин">
+        <input type="text" name="maiden_name" class="form-control" value="{{ (person.maiden_name or '') if edit else '' }}" placeholder="Только для женщин">
         <small class="text-muted">Если у женщины менялась фамилия — укажите девичью</small>
     </div>
 
@@ -51,59 +43,16 @@
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label>Дата рождения</label>
-            <input type="text" name="birth_date_input" class="form-control" placeholder="дд.мм.гггг или год"
-                   value="{% if edit %}{{ person.birth_day or '' }}{% if person.birth_month %}.{{ '%02d' % person.birth_month }}{% endif %}{% if person.birth_year %}.{{ person.birth_year }}{% endif %}{% endif %}">
-            <small class="text-muted">Оставьте пустым, если неизвестно. Для неточных дат используйте примечание.</small>
-        </div>
-        <div class="col-md-6 mb-3">
-            <label>Примечание к рождению</label>
-            <input type="text" name="birth_notes" class="form-control" value="{{ person.birth_notes if edit else '' }}">
-        </div>
-    </div>
-
-    <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" name="is_dead" id="is_dead" value="1"
-               {% if edit and (person.death_year or person.death_notes) %}checked{% endif %}>
-        <label class="form-check-label" for="is_dead">Умер(ла)</label>
-    </div>
-
-    <div id="deathFields">
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label>Дата смерти</label>
-                <input type="text" name="death_date_input" class="form-control" placeholder="дд.мм.гггг или год"
-                       value="{% if edit %}{{ person.death_day or '' }}{% if person.death_month %}.{{ '%02d' % person.death_month }}{% endif %}{% if person.death_year %}.{{ person.death_year }}{% endif %}{% endif %}">
-            </div>
-            <div class="col-md-6 mb-3">
-                <label>Примечание к смерти</label>
-                <input type="text" name="death_notes" class="form-control" value="{{ person.death_notes if edit else '' }}">
-            </div>
-        </div>
-    </div>
-
-    <div class="mb-3">
-        <label>Город рождения</label>
-        <input type="text" name="birth_city" class="form-control" value="{{ person.birth_city if edit else '' }}">
-    </div>
-
-    <div class="mb-3">
-        <label>Дополнительная информация</label>
-        <textarea name="extra_info" class="form-control" rows="3">{{ person.extra_info if edit else '' }}</textarea>
-        <small class="text-muted">Служба, работа, участие в войнах, награды и т.д.</small>
-    </div>
-
+    {% include "_life_fields.html" %}
     <!-- Фотографии -->
     <div class="mb-3">
         <label>Фотографии</label>
-        <input type="file" name="photos" class="form-control" multiple accept="image/*">
+        <input type="file" name="photos" class="form-control" multiple accept="image/png,image/jpeg,image/gif">
         {% if edit and person.photos %}
             <div class="row mt-2">
                 {% for photo in person.photos %}
                     <div class="col-auto text-center">
-                        <img src="{{ url_for('static', filename='uploads/' + photo.filename) }}" style="max-height: 80px;" class="img-thumbnail">
+                        <img src="{{ url_for('person.show_photo', person_id=person.id, photo_id=photo.id) }}" style="max-height: 80px;" class="img-thumbnail">
                         <button type="button" class="btn btn-sm btn-outline-danger mt-1" onclick="deletePhoto({{ person.id }}, {{ photo.id }})">✕</button>
                     </div>
                 {% endfor %}
@@ -111,33 +60,35 @@
         {% endif %}
     </div>
 
+    {% if not edit or can_view(person, 'social_ok') %}
     <div class="row">
         <div class="col-md-6 mb-3">
             <label>Одноклассники</label>
-            <input type="text" name="social_ok" class="form-control" value="{{ person.social_ok if edit else '' }}">
+            <input type="text" name="social_ok" class="form-control" value="{{ (person.social_ok or '') if edit else '' }}">
         </div>
         <div class="col-md-6 mb-3">
             <label>ВКонтакте</label>
-            <input type="text" name="social_vk" class="form-control" value="{{ person.social_vk if edit else '' }}">
+            <input type="text" name="social_vk" class="form-control" value="{{ (person.social_vk or '') if edit else '' }}">
         </div>
     </div>
     <div class="row">
         <div class="col-md-6 mb-3">
             <label>Telegram</label>
-            <input type="text" name="social_telegram" class="form-control" value="{{ person.social_telegram if edit else '' }}">
+            <input type="text" name="social_telegram" class="form-control" value="{{ (person.social_telegram or '') if edit else '' }}">
         </div>
         <div class="col-md-6 mb-3">
             <label>Mail</label>
-            <input type="text" name="social_mail" class="form-control" value="{{ person.social_mail if edit else '' }}">
+            <input type="text" name="social_mail" class="form-control" value="{{ (person.social_mail or '') if edit else '' }}">
         </div>
     </div>
 
-    {% if edit %}
+    {% endif %}
+    {% if edit and full_access %}
         <h4>Родители</h4>
         <div class="row mb-3">
             <div class="col-md-6">
                 <p><strong>Отец:</strong>
-                {% if person.father %}
+                {% if person.visible_relative(person.father) %}
                     <a href="{{ url_for('person.person_detail', person_id=person.father.id) }}">{{ person.father.full_name }}</a>
                     <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeParent({{ person.id }}, {{ person.father.id }})">✕</button>
                 {% else %}
@@ -148,7 +99,7 @@
             </div>
             <div class="col-md-6">
                 <p><strong>Мать:</strong>
-                {% if person.mother %}
+                {% if person.visible_relative(person.mother) %}
                     <a href="{{ url_for('person.person_detail', person_id=person.mother.id) }}">{{ person.mother.full_name }}</a>
                     <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeParent({{ person.id }}, {{ person.mother.id }})">✕</button>
                 {% else %}

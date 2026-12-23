@@ -2,6 +2,7 @@
 {% block content %}
 <h1>Тестовая форма</h1>
 <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
         <label>Фамилия</label>
         <input type="text" name="surname" class="form-control" value="{{ person.surname if edit else '' }}" required>

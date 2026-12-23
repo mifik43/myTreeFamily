@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context, person_options %}
+{% block content %}
+{% include "_family_nav.html" %}
+<div class="page-head">
+    <h1>Семейная летопись</h1>
+    {% if full_access %}<a class="btn btn-primary" href="{{ url_for('heritage.edit', person=selected) }}">＋ Добавить историю</a>{% endif %}
+</div>
+<form class="card card-body mb-4">
+    <div class="row g-2">
+        <div class="col-lg-4"><input class="form-control" type="search" name="q" value="{{ search }}" aria-label="Поиск по летописи" placeholder="Событие, человек или место"></div>
+        <div class="col-lg-4"><select class="form-select" name="person" aria-label="Персона"><option value="">Все персоны</option>{{ person_options(people, selected) }}</select></div>
+        <div class="col-lg-4"><select class="form-select" name="kind" aria-label="Тип события">
+            <option value="">Все события</option>{% for key, label in kinds.items() %}
+            <option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+        {% for key, value, label in [('start', start, 'С года'), ('end', end, 'По год')] %}
+        <div class="col-6 col-lg-2"><input class="form-control" type="number" min="1" max="9999" name="{{ key }}" value="{{ value or '' }}" aria-label="{{ label }}" placeholder="{{ label }}"></div>
+        {% endfor %}
+        <div class="col-lg-8 d-flex flex-wrap gap-2 align-items-center">
+            <button class="btn btn-primary">Найти</button>
+            <a class="btn btn-link" href="{{ url_for('heritage.timeline') }}">Сбросить</a>
+            <small class="ms-auto text-secondary">Событий · {{ entries|length }}</small>
+        </div>
+    </div>
+</form>
+<section class="chronicle">
+{% for e in entries %}
+    {% if loop.changed(e.year) %}<h2>{{ e.year }}</h2>{% endif %}
+    <article class="card card-body mb-3" {% if e.kind == 'story' %}id="story-{{ e.source_id }}"{% endif %}>
+        <div class="d-flex flex-wrap gap-3">
+            {% if e.kind == 'photo' %}
+            <a href="{{ url_for('gallery.detail', photo_id=e.source_id) }}"><img class="rounded" width="136" loading="lazy" src="{{ url_for('gallery.preview', photo_id=e.source_id) }}" alt="Открыть снимок"></a>
+            {% endif %}
+            <div class="flex-grow-1 chronicle-body">
+                <small class="text-secondary">{{ e.date }}{% if e.place %} · {{ e.place }}{% endif %}</small>
+                <h3 class="mt-1 mb-1">{{ e.title }}</h3>
+                {% for p in e.people %}<a class="me-2" href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>{% endfor %}
+                {% if e.kind == 'move' %}<a class="small" href="{{ url_for('main.tree_map', person=e.people[0].id, _anchor='move-' ~ e.source_id) }}">На карте</a>{% endif %}
+                {% if e.body %}<p class="discussion-text mt-2 mb-0">{{ e.body }}</p>{% endif %}
+            </div>
+        </div>
+        {% if full_access and e.kind == 'story' %}
+        <div class="d-flex gap-2 mt-3">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('heritage.edit', story_id=e.source_id) }}">Изменить</a>
+            <form method="post" action="{{ url_for('heritage.delete', story_id=e.source_id) }}" onsubmit="return confirm('Удалить историю из летописи без возможности восстановления?')">
+                {{ context(tree) }}<button class="btn btn-sm btn-outline-danger">Удалить</button>
+            </form>
+        </div>
+        {% endif %}
+    </article>
+{% else %}<p>Событий за этот период нет. В летопись попадают записи хотя бы с годом.</p>{% endfor %}
+</section>
+{% endblock %}

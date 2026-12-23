@@ -1,0 +1,30 @@
+<section id="discussion" class="card card-body mt-4">
+    <h2>Обсуждение · {{ comments|length }}</h2>
+    <p class="text-secondary">Комментарии видны только участникам этого дерева.</p>
+    {% for comment in comments %}
+    <article id="comment-{{ comment.id }}" class="border-top py-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <strong>{{ comment.author.username }}</strong>
+            <small class="text-secondary">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }} UTC</small>
+            {% if may_add and current_user.id in (comment.user_id, tree.user_id) %}
+            <form class="ms-auto" method="post" action="{{ url_for('person.delete_comment', person_id=person.id, comment_id=comment.id) }}" onsubmit="return confirm('Удалить комментарий?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger">Удалить</button>
+            </form>
+            {% endif %}
+        </div>
+        <p class="discussion-text mb-0 mt-2">{{ comment.body }}</p>
+    </article>
+    {% else %}
+    <p>Пока нет комментариев.</p>
+    {% endfor %}
+    {% if may_add %}
+    <form method="post" action="{{ url_for('person.add_comment', person_id=person.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="comment" class="form-label">Новый комментарий</label>
+        <textarea name="body" id="comment" class="form-control" rows="3" maxlength="4000" required placeholder="Уточните дату, укажите источник или задайте вопрос родственникам">{% if request.args.get('greet') == '1' %}{{ person.name }}, с днём рождения!{% endif %}</textarea>
+        <small class="d-block text-secondary mt-2">Укажите @логин, чтобы уведомить участника дерева по почте, если он подписан на события.</small>
+        <button class="btn btn-primary mt-2">Отправить комментарий</button>
+    </form>
+    {% endif %}
+</section>

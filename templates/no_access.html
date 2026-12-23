@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card card-body">
+    <h1>Нет доступа к дереву</h1>
+    <p>Попросите владельца прислать новое приглашение. Чтобы открыть личное дерево, войдите в свой аккаунт повторно.</p>
+    <a class="btn btn-primary align-self-start" href="{{ url_for('auth.logout') }}">Выйти из аккаунта</a>
+</div>
+{% endblock %}

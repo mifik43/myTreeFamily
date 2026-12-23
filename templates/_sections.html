@@ -1,0 +1,53 @@
+{% macro section_link(endpoint, label, count=0) %}
+    <a class="dropdown-item" href="{{ url_for(endpoint) }}"
+       {% if request.endpoint == endpoint %}aria-current="page"
+       {% elif request.blueprint == 'gallery' and endpoint == 'gallery.index' %}aria-current="location"{% endif %}>
+        {{ label }}{% if count %} <span class="badge rounded-pill text-bg-warning">{{ count }}</span>{% endif %}
+    </a>
+{% endmacro %}
+<div class="dropdown position-static">
+    <button class="nav-link dropdown-toggle position-relative" data-bs-toggle="dropdown" aria-expanded="false" aria-controls="sections">
+        <svg class="d-md-none" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+        <span class="d-none d-md-inline">Разделы</span><span class="d-md-none">Меню</span>
+        {% if incoming_count %}
+            <span class="nav-count badge rounded-pill text-bg-warning">{{ incoming_count }}<span class="visually-hidden"> запросов на слияние</span></span>
+        {% endif %}
+    </button>
+    <div class="dropdown-menu section-menu" id="sections">
+        <div>
+            <h2 class="dropdown-header">Семья</h2>
+            {{ section_link('library.favorites', 'Избранное') }}
+            {{ section_link('hub.news', 'Новости') }}
+            {{ section_link('main.calendar_page', 'Календарь') }}
+            {{ section_link('heritage.timeline', 'Летопись') }}
+            {{ section_link('library.index', 'Энциклопедия') }}
+        </div>
+        <div>
+            <h2 class="dropdown-header">Архив</h2>
+            {{ section_link('gallery.index', 'Фотографии') }}
+            {{ section_link('documents.index', 'Документы') }}
+            {{ section_link('memories.index', 'Аудио') }}
+            {% if full_access %}{{ section_link('heritage.book', 'Семейная книга ↓ PDF') }}{% endif %}
+        </div>
+        <div>
+            <h2 class="dropdown-header">Исследования</h2>
+            {{ section_link('main.kinship_page', 'Родство') }}
+            {{ section_link('hub.compare', 'Сравнить ветви') }}
+            {{ section_link('main.tree_map', 'Карта') }}
+            {{ section_link('heritage.statistics', 'Статистика') }}
+            {{ section_link('main.check_tree', 'Проверка') }}
+        </div>
+        {% if role == 'owner' %}
+        <div>
+            <h2 class="dropdown-header">Владельцу</h2>
+            {{ section_link('access.manage', 'Участники и доступ') }}
+            {{ section_link('forms.index', 'Анкеты и правки') }}
+            {{ section_link('activity.index', 'Журнал действий') }}
+            {{ section_link('main.find_duplicates', 'Дубликаты') }}
+            {{ section_link('person.view_merge_requests', 'Запросы на слияние', incoming_count) }}
+            {{ section_link('occasions.templates', 'Шаблоны поздравлений') }}
+            {{ section_link('mailing.compose', 'Почта') }}
+        </div>
+        {% endif %}
+    </div>
+</div>

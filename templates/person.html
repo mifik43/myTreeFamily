@@ -1,81 +1,80 @@
 {% extends "base.html" %}
+{% from "_family_forms.html" import context %}
 {% block content %}
 
-<!-- Хлебные крошки и быстрые кнопки навигации -->
-<div class="mb-3">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb mb-2">
-            {% if person.father %}
-                <li class="breadcrumb-item"><a href="{{ url_for('person.person_detail', person_id=person.father.id) }}">{{ person.father.full_name }}</a></li>
-            {% else %}
-                <li class="breadcrumb-item text-muted">неизвестен</li>
-            {% endif %}
-            {% if person.mother %}
-                <li class="breadcrumb-item"><a href="{{ url_for('person.person_detail', person_id=person.mother.id) }}">{{ person.mother.full_name }}</a></li>
-            {% else %}
-                <li class="breadcrumb-item text-muted">неизвестна</li>
-            {% endif %}
-            <li class="breadcrumb-item active" aria-current="page">{{ person.full_name }}</li>
-        </ol>
-    </nav>
-
-    <div class="btn-group" role="group">
-        {% if person.father %}
-            <a href="{{ url_for('person.person_detail', person_id=person.father.id) }}" class="btn btn-outline-secondary btn-sm" title="Перейти к отцу">⬆️ К отцу</a>
-        {% endif %}
-        {% if person.mother %}
-            <a href="{{ url_for('person.person_detail', person_id=person.mother.id) }}" class="btn btn-outline-secondary btn-sm" title="Перейти к матери">⬆️ К матери</a>
-        {% endif %}
-        {% if spouses %}
-            {% for sp in spouses %}
-                <a href="{{ url_for('person.person_detail', person_id=sp.id) }}" class="btn btn-outline-primary btn-sm" title="Перейти к супругу(е)">💑 {{ sp.full_name }}</a>
-            {% endfor %}
-        {% endif %}
-        {% if children %}
-            <a href="#children-section" class="btn btn-outline-success btn-sm" title="К детям">⬇️ Дети</a>
-        {% endif %}
+<a href="{{ url_for('main.tree_detail') }}">← {{ tree.name }}</a>
+<div class="page-head">
+    <div class="d-flex align-items-center gap-2">
+        <h1>{{ person.full_name }}</h1>
+        <form method="post" action="{{ url_for('library.favorite', person_id=person.id) }}">
+            {{ context(tree) }}
+            {% set star_label = 'Убрать из избранного' if starred else 'В избранное' %}
+            <button class="btn p-2" name="action" value="{{ 'remove' if starred else 'add' }}"
+                    title="{{ star_label }}" aria-label="{{ star_label }}">
+                <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"
+                     stroke-linejoin="round" fill="{{ 'currentColor' if starred else 'none' }}" aria-hidden="true">
+                    <path d="m12 2 3 6.5 7 .9-5.1 4.9 1.3 7-6.2-3.4-6.2 3.4 1.3-7L2 9.4l7-.9Z"/>
+                </svg>
+            </button>
+        </form>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if may_edit(person) %}<a href="{{ url_for('person.edit_person', person_id=person.id) }}" class="btn btn-primary">Изменить</a>{% endif %}
+        <a href="{{ url_for('main.tree_detail', view='tree', focus=person.id, _anchor='graph-panel') }}" class="btn btn-outline-primary">На графе</a>
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Ещё</button>
+            <div class="dropdown-menu dropdown-menu-end">
+                {% if role == 'owner' %}
+                <a class="dropdown-item" href="{{ url_for('access.privacy', person_id=person.id) }}">Приватность</a>
+                <form method="post" action="{{ url_for('forms.create_link') }}">
+                    {{ context(tree) }}
+                    <input type="hidden" name="person_id" value="{{ person.id }}">
+                    <button class="dropdown-item">Создать анкету</button>
+                </form>
+                {% else %}
+                <a class="dropdown-item" href="{{ url_for('forms.suggest', person_id=person.id) }}">Предложить правку</a>
+                {% endif %}
+                <a href="{{ url_for('main.kinship_page', first=person.id) }}" class="dropdown-item">Найти родство</a>
+                <a href="{{ url_for('person.person_history', person_id=person.id) }}" class="dropdown-item">История изменений</a>
+                {% if full_access %}<a href="{{ url_for('main.export_pdf', start=person.id) }}" class="dropdown-item">Ветвь в PDF</a>{% endif %}
+            </div>
+        </div>
     </div>
 </div>
-
-<!-- Основная информация о персоне -->
-<h1>{{ person.full_name }}</h1>
-<div class="card mb-4">
+<nav class="person-tabs mb-3" aria-label="Карточка человека">
+    {% for key, label in [('overview', 'Основное'), ('family', 'Родственники'), ('biography', 'Биография'),
+                          ('materials', 'Материалы'), ('discussion', 'Обсуждение')] %}
+        <a href="#{{ key }}" aria-controls="{{ key }}">{{ label }}{% if key == 'discussion' and comments %} · {{ comments|length }}{% endif %}</a>
+    {% endfor %}
+</nav>
+<div id="overview">
+<div class="card mb-3 overflow-hidden">
     <div class="row g-0">
         <div class="col-md-3">
             {% if person.photos %}
-    <div id="personCarousel" class="carousel slide" data-bs-ride="carousel">
-        <div class="carousel-inner">
-            {% for photo in person.photos %}
-                <div class="carousel-item {% if loop.first %}active{% endif %}">
-                    <img src="{{ url_for('static', filename='uploads/' + photo.filename) }}" class="d-block w-100" alt="Фото {{ person.full_name }}">
+            <div id="personCarousel" class="carousel slide" data-bs-interval="false">
+                <div class="carousel-inner">
+                    {% for photo in person.photos %}
+                        <div class="carousel-item {% if loop.first %}active{% endif %}">
+                            <img src="{{ url_for('person.show_photo', person_id=person.id, photo_id=photo.id) }}" class="d-block w-100" {% if not loop.first %}loading="lazy"{% endif %} alt="Фото {{ person.full_name }}">
+                        </div>
+                    {% endfor %}
                 </div>
-            {% endfor %}
-        </div>
-        {% if person.photos|length > 1 %}
-            <button class="carousel-control-prev" type="button" data-bs-target="#personCarousel" data-bs-slide="prev">
-                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Предыдущее</span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#personCarousel" data-bs-slide="next">
-                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Следующее</span>
-            </button>
-        {% endif %}
-    </div>
-    <!-- Миниатюры для удаления (только при просмотре своей персоны) -->
-    <div class="row mt-2">
-        {% for photo in person.photos %}
-            <div class="col-auto text-center">
-                <img src="{{ url_for('static', filename='uploads/' + photo.filename) }}" style="max-height: 50px; cursor: pointer;" onclick="$('#personCarousel').carousel({{ loop.index0 }})">
-                <form method="POST" action="{{ url_for('person.delete_photo', person_id=person.id, photo_id=photo.id) }}" onsubmit="return confirm('Удалить фото?')">
-                    <button class="btn btn-sm btn-outline-danger mt-1">✕</button>
-                </form>
+                {% if person.photos|length > 1 %}
+                    <button class="carousel-control-prev" type="button" data-bs-target="#personCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Предыдущее</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#personCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Следующее</span>
+                    </button>
+                {% endif %}
             </div>
-        {% endfor %}
-    </div>
-{% else %}
-    <div class="text-muted p-3">Нет фото</div>
-{% endif %}
+
+        {% else %}
+            <div class="person-placeholder" aria-label="Нет фото">{{ person.name[:1] }}{{ person.surname[:1] }}</div>
+        {% endif %}
         </div>
         <div class="col-md-9">
             <div class="card-body">
@@ -88,10 +87,7 @@
                     <p><strong>Девичья фамилия:</strong> {{ person.maiden_name }}</p>
                 {% endif %}
                 <p><strong>Город рождения:</strong> {{ person.birth_city or 'неизвестно' }}</p>
-                {% if person.extra_info %}
-                    <p><strong>Дополнительно:</strong> {{ person.extra_info }}</p>
-                {% endif %}
-
+                {% if can_view(person, 'social_ok') %}
                 {% set socials = [
                     ('Одноклассники', person.social_ok),
                     ('ВКонтакте', person.social_vk),
@@ -103,142 +99,257 @@
                     <p><strong>Соцсети:</strong>
                     {% for name, link in socials %}
                         {% if link %}
-                            <a href="{{ link }}" target="_blank">{{ name }}</a>{% if not loop.last %}, {% endif %}
+                            {% if link.startswith(('https://', 'http://', 'mailto:')) %}
+                                <a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ name }}</a>
+                            {% else %}{{ name }} · {{ link }}{% endif %}{% if not loop.last %}, {% endif %}
                         {% endif %}
                     {% endfor %}
                     </p>
+                {% endif %}
                 {% endif %}
             </div>
         </div>
     </div>
 </div>
 
-<!-- Родители (биологические) -->
-<p><strong>Родители:</strong></p>
-{% if parents %}
-    <ul class="list-group list-group-flush mb-2">
-    {% for parent in parents %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-            <a href="{{ url_for('person.person_detail', person_id=parent.id) }}">{{ parent.full_name }}</a>
-            <form method="POST" action="{{ url_for('relationships.remove_parent', person_id=person.id, parent_id=parent.id) }}" onsubmit="return confirm('Открепить родителя {{ parent.full_name }}?')">
-                <button class="btn btn-sm btn-outline-danger">✕</button>
-            </form>
-        </li>
-    {% endfor %}
-    </ul>
-{% else %}
-    <p><em>Родители не указаны</em></p>
-{% endif %}
-<div class="mb-3">
-    {% if not person.father %}
-        <a href="{{ url_for('relationships.add_parent', person_id=person.id, gender='M') }}" class="btn btn-sm btn-outline-secondary me-1">Добавить отца</a>
-    {% endif %}
-    {% if not person.mother %}
-        <a href="{{ url_for('relationships.add_parent', person_id=person.id, gender='F') }}" class="btn btn-sm btn-outline-secondary">Добавить мать</a>
-    {% endif %}
+<details class="card card-body mb-3">
+    <summary>Карточка заполнена на {{ score.percent }}% · {{ score.count }} из {{ score.total }}</summary>
+    {% if score.missing %}<p class="mt-2 mb-0">Можно дополнить · {{ score.missing|join(', ') }}</p>{% endif %}
+    <a class="mt-2" href="{{ url_for('main.check_tree') }}">Проверить всё дерево</a>
+</details>
 </div>
-
-<!-- Приёмные родители -->
-{% set step = person.step_parents %}
-{% if step %}
-    <p><strong>Приёмные родители:</strong></p>
-    <ul class="list-group list-group-flush mb-2">
-    {% for sp in step %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-            <a href="{{ url_for('person.person_detail', person_id=sp.id) }}">{{ sp.full_name }}</a>
-            <form method="POST" action="{{ url_for('relationships.remove_parent', person_id=person.id, parent_id=sp.id) }}" onsubmit="return confirm('Удалить приёмного родителя и его брак с биологическим родителем?')">
-                <button class="btn btn-sm btn-outline-danger">✕</button>
+<div id="family">
+{% macro person_link(p) -%}
+    <a href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>{% if p.birth_year %} <small class="text-secondary">· {{ p.birth_year }}</small>{% endif %}
+{%- endmacro %}
+{% macro direct_list(people, empty, removable=none) %}
+    <ul>
+    {% for p in people|sort(attribute='full_name') %}
+        <li class="d-flex align-items-center gap-2 justify-content-between">
+            <div>{{ person_link(p) }}</div>
+            {% if full_access and removable and p in removable %}
+            <form method="post" action="{{ url_for('relationships.remove_sibling', person_id=person.id, sibling_id=p.id) }}" onsubmit="return confirm('Удалить явную связь? Карточки останутся в дереве.')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger">Открепить</button>
             </form>
-        </li>
-    {% endfor %}
-    </ul>
-{% endif %}
-{% if person.father or person.mother %}
-    <a href="{{ url_for('relationships.add_step_parent', person_id=person.id) }}" class="btn btn-sm btn-outline-secondary mb-3">Добавить мачеху/отчима</a>
-{% endif %}
-
-<!-- Супруги -->
-<h3>Супруги</h3>
-{% if spouses %}
-    <ul>
-    {% for sp in spouses %}
-        <li><a href="{{ url_for('person.person_detail', person_id=sp.id) }}">{{ sp.full_name }}</a></li>
-    {% endfor %}
-    </ul>
-{% else %}
-    <p>Нет записей о браке</p>
-{% endif %}
-<a href="{{ url_for('relationships.add_spouse', person_id=person.id) }}" class="btn btn-sm btn-outline-primary mb-3">Добавить супруга(у)</a>
-
-<!-- Дети (с якорем для быстрой прокрутки) -->
-<div id="children-section">
-    <h3>Дети</h3>
-    {% if children %}
-        <ul>
-        {% for child in children %}
-            <li><a href="{{ url_for('person.person_detail', person_id=child.id) }}">{{ child.full_name }}</a></li>
-        {% endfor %}
-        </ul>
-    {% else %}
-        <p>Нет детей</p>
-    {% endif %}
-</div>
-<a href="{{ url_for('relationships.add_child', person_id=person.id) }}" class="btn btn-sm btn-outline-success mb-3">Добавить ребёнка</a>
-
-<!-- Братья/сёстры -->
-<h3>Братья/сёстры</h3>
-{% if siblings %}
-    <ul>
-    {% for sib in siblings %}
-        <li>
-            <a href="{{ url_for('person.person_detail', person_id=sib.id) }}">{{ sib.full_name }}</a>
-            {% if not (person.father or person.mother) %}
-                <form method="POST" action="{{ url_for('relationships.remove_sibling', person_id=person.id, sibling_id=sib.id) }}" style="display:inline" onsubmit="return confirm('Удалить связь с {{ sib.full_name }}?')">
-                    <button class="btn btn-sm btn-outline-danger" title="Удалить связь">✕</button>
-                </form>
             {% endif %}
         </li>
+    {% else %}
+        <li class="text-secondary">{{ empty }}</li>
     {% endfor %}
     </ul>
-{% else %}
-    <p>Нет известных братьев/сестёр</p>
-{% endif %}
-<a href="{{ url_for('relationships.add_sibling', person_id=person.id) }}" class="btn btn-sm btn-outline-secondary mb-3">
-    {% if person.father or person.mother %}Добавить брата/сестру{% else %}Добавить предполагаемого брата/сестру{% endif %}
-</a>
-
-<!-- Крёстные -->
-<h3>Крёстные</h3>
-{% set godparents = [] %}
-{% for link in person.sibling_links_1 %}
-    {% if link.relation_type == 'godparent' %}
-        {% set _ = godparents.append(link.person2) %}
+{% endmacro %}
+<div class="page-head">
+    <h2 class="mb-0">Семейные связи</h2>
+    {% if full_access and relatives %}
+    <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#link-existing" aria-expanded="false" aria-controls="link-existing">Связать с персоной из дерева</button>
     {% endif %}
-{% endfor %}
-{% for link in person.sibling_links_2 %}
-    {% if link.relation_type == 'godparent' %}
-        {% set _ = godparents.append(link.person1) %}
-    {% endif %}
-{% endfor %}
-{% if godparents %}
-    <ul>
-    {% for gp in godparents %}
-        <li>
-            <a href="{{ url_for('person.person_detail', person_id=gp.id) }}">{{ gp.full_name }}</a>
-            <form method="POST" action="{{ url_for('relationships.remove_sibling', person_id=person.id, sibling_id=gp.id) }}" style="display:inline" onsubmit="return confirm('Удалить связь с крестным {{ gp.full_name }}?')">
-                <button class="btn btn-sm btn-outline-danger" title="Удалить связь">✕</button>
-            </form>
-        </li>
-    {% endfor %}
-    </ul>
-{% else %}
-    <p>Крёстные не указаны</p>
-{% endif %}
-<a href="{{ url_for('relationships.add_godparent', person_id=person.id) }}" class="btn btn-sm btn-outline-secondary mb-3">Добавить крёстного/крёстную</a>
-
-<div class="mt-3">
-    <a href="{{ url_for('person.edit_person', person_id=person.id) }}" class="btn btn-warning">Редактировать</a>
-    <a href="{{ url_for('person.person_history', person_id=person.id) }}" class="btn btn-sm btn-info">🕘 История</a>
-    <a href="{{ url_for('main.tree_detail') }}" class="btn btn-secondary">Назад к дереву</a>
 </div>
+{% if full_access and relatives %}
+<div class="collapse mb-3" id="link-existing">
+    <form method="post" class="card card-body" action="{{ url_for('relationships.link_existing', person_id=person.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-2">
+            <label class="col-md-7">Кого добавить
+                <select required name="relative_id" class="form-select">
+                    <option value="">Выберите человека</option>
+                    {% for p in relatives %}<option value="{{ p.id }}">{{ p.full_name }} · {{ p.birth_display }} · №{{ p.id }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="col-md-5">Кем приходится выбранный человек
+                <select name="kind" class="form-select" id="relative-kind">
+                    <option value="parent">Родитель</option>
+                    <option value="child">Ребёнок</option>
+                    <option value="spouse">Супруг или супруга</option>
+                    <option value="sibling">Брат или сестра</option>
+                    <option value="godparent">Крёстное родство</option>
+                </select>
+            </label>
+        </div>
+        <div class="mt-2" id="link-wedding" hidden>
+            <label>Дата свадьбы <input class="form-control" type="date" name="marriage_date"></label>
+        </div>
+        <p class="text-secondary small mt-2">Уже указанные родители сохранятся. Связь между братьями и сёстрами добавится без переноса родителей.</p>
+        <button class="btn btn-primary align-self-start">Добавить связь</button>
+    </form>
+</div>
+{% endif %}
+<div class="row g-3">
+    <section class="col-lg-6">
+        <div class="family-section card card-body">
+            <h2>Родители</h2>
+            <ul>
+                {% for parent in parents %}
+                <li class="d-flex justify-content-between align-items-center gap-2">
+                    <div>{{ person_link(parent) }}</div>
+                    {% if full_access %}
+                    <form method="post" action="{{ url_for('relationships.remove_parent', person_id=person.id, parent_id=parent.id) }}" onsubmit="return confirm('Открепить родителя?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-danger">Открепить</button>
+                    </form>
+                    {% endif %}
+                </li>
+                {% else %}<li class="text-secondary">Родители не указаны</li>{% endfor %}
+            </ul>
+            {% if full_access %}
+            <div class="d-flex flex-wrap gap-2">
+                {% if not person.father_id %}
+                    <a href="{{ url_for('relationships.add_parent', person_id=person.id, gender='M') }}" class="btn btn-sm btn-outline-primary">Добавить отца</a>
+                {% endif %}
+                {% if not person.mother_id %}
+                    <a href="{{ url_for('relationships.add_parent', person_id=person.id, gender='F') }}" class="btn btn-sm btn-outline-primary">Добавить мать</a>
+                {% endif %}
+            </div>
+            {% if parents|length < (person.father_id, person.mother_id)|select|list|length %}
+                <a class="small" href="{{ url_for('main.trash') }}">Проверьте родителя в корзине</a>
+            {% endif %}
+            {% endif %}
+            {% if parents %}
+                {% if person.step_parents %}
+                    <h3 class="h6 mt-3">Отчим или мачеха</h3>
+                    {{ direct_list(person.step_parents, '') }}
+                    <small class="text-secondary">Эта связь определяется по бракам родителей.</small>
+                {% endif %}
+                {% if full_access %}<a href="{{ url_for('relationships.add_step_parent', person_id=person.id) }}" class="mt-2 small">Добавить мачеху или отчима</a>{% endif %}
+            {% endif %}
+        </div>
+    </section>
+    <section class="col-lg-6">
+        <div class="family-section card card-body">
+            <h2>Браки</h2>
+            {% for marriage, spouse in marriages %}
+            <div class="mb-2">
+                {{ person_link(spouse) }}
+                <div class="small text-secondary">
+                    Свадьба · {{ marriage.marriage_date.strftime('%d.%m.%Y') if marriage.marriage_date else 'Дата неизвестна' }}
+                    {% if marriage.divorce_date %} · Развод · {{ marriage.divorce_date.strftime('%d.%m.%Y') }}{% endif %}
+                </div>
+                {% if full_access %}
+                <details class="mt-1">
+                    <summary class="small">Изменить запись о браке</summary>
+                    <form method="post" class="mt-2" action="{{ url_for('relationships.change_marriage', person_id=person.id, marriage_id=marriage.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-2">
+                            <label class="col-sm-6">Дата свадьбы<input type="date" class="form-control" name="marriage_date" value="{{ marriage.marriage_date or '' }}"></label>
+                            <label class="col-sm-6">Дата развода<input type="date" class="form-control" name="divorce_date" value="{{ marriage.divorce_date or '' }}"></label>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 my-2">
+                            <button name="action" value="save" class="btn btn-sm btn-primary">Сохранить даты</button>
+                            <button name="action" value="delete" class="btn btn-sm btn-outline-danger" formnovalidate onclick="return confirm('Удалить запись о браке у обоих супругов? Связи с детьми сохранятся.')">Удалить брак</button>
+                        </div>
+                    </form>
+                </details>
+                {% endif %}
+            </div>
+            {% else %}<p class="text-secondary">Нет записей о браке</p>{% endfor %}
+            {% if full_access %}<a href="{{ url_for('relationships.add_spouse', person_id=person.id) }}" class="btn btn-sm btn-outline-primary align-self-start">Добавить супруга или супругу</a>{% endif %}
+        </div>
+    </section>
+    {% for title, people, empty, links, endpoint, label in [
+        ('Дети', children, 'Дети не указаны', none, 'relationships.add_child', 'Добавить ребёнка'),
+        ('Братья и сёстры', siblings, 'Нет известных братьев и сестёр', direct_links.sibling, 'relationships.add_sibling', 'Добавить брата или сестру'),
+        ('Крёстные и крестники', direct_links.godparent, 'Связи не указаны', direct_links.godparent, 'relationships.add_godparent','Добавить крёстного или крёстную')
+    ] %}
+        <section class="col-lg-4">
+            <div class="family-section card card-body">
+                <h2>{{ title }}</h2>
+                {{ direct_list(people, empty, links) }}
+                {% if full_access %}<a class="btn btn-sm btn-outline-primary align-self-start" href="{{ url_for(endpoint, person_id=person.id) }}">{{ label }}</a>{% endif %}
+            </div>
+        </section>
+    {% endfor %}
+</div>
+</div>
+<section id="biography" class="card card-body">
+    <h2>Биография</h2>
+    {% if not can_view(person, 'extra_info') %}
+        <p class="text-secondary">Доступ к заметкам ограничен владельцем.</p>
+    {% elif person.extra_info %}
+        <p class="discussion-text">{{ person.extra_info }}</p>
+    {% elif may_edit(person) %}
+        <p><a href="{{ url_for('person.edit_person', person_id=person.id) }}">Добавить биографические сведения</a></p>
+    {% else %}
+        <p class="text-secondary">Биографических сведений пока нет.</p>
+    {% endif %}
+    <div class="chronicle">
+        {% if person.birth_year or person.birth_notes or person.birth_city %}
+        <p><strong>Рождение</strong> · {{ person.birth_display }}{% if person.birth_city %} · {{ person.birth_city }}{% endif %}</p>
+        {% endif %}
+        {% for move in person.relocations|sort(attribute='year') %}
+        <p><a href="{{ url_for('main.tree_map', person=person.id, _anchor='move-' ~ move.id) }}">{{ move.when }}</a> · {{ move.origin }} → {{ move.destination }}</p>
+        {% endfor %}
+        {% if person.death_year or person.death_notes %}<p><strong>Уход из жизни</strong> · {{ person.death_display }}</p>{% endif %}
+    </div>
+    <div class="d-flex gap-3 flex-wrap">
+        <a href="{{ url_for('heritage.timeline', person=person.id) }}">Летопись</a>
+        <a href="{{ url_for('main.tree_map', person=person.id) }}">Переезды</a>
+    </div>
+</section>
+<div id="materials">
+    {% if person.photos %}
+    <section class="card card-body mb-3">
+        <h2>Снимки из карточки</h2>
+        <div class="d-flex flex-wrap gap-3">
+            {% for photo in person.photos %}
+            <div class="text-center">
+                <a href="{{ url_for('gallery.detail', photo_id=photo.id) }}">
+                    <img src="{{ url_for('gallery.preview', photo_id=photo.id, size='avatar') }}" class="rounded object-fit-cover" width="100" height="100" loading="lazy" alt="Снимок {{ loop.index }}">
+                </a>
+                {% if may_edit(person) %}
+                <form method="post" action="{{ url_for('person.delete_photo', person_id=person.id, photo_id=photo.id) }}" onsubmit="return confirm('Удалить фото?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-danger mt-2">Удалить</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+    <div class="list-group mb-3">
+        <a href="{{ url_for('documents.index', person=person.id) }}" class="list-group-item list-group-item-action">Документы</a>
+        <a href="{{ url_for('gallery.index', person=person.id) }}" class="list-group-item list-group-item-action">Фотографии</a>
+        <a href="{{ url_for('memories.index', person=person.id) }}" class="list-group-item list-group-item-action">Аудио · {{ person.memories|length }}</a>
+        {% if full_access %}<a href="{{ url_for('library.edit', person=person.id) }}" class="list-group-item list-group-item-action">Написать статью</a>{% endif %}
+    </div>
+{% if articles %}
+<section class="card card-body mb-3">
+    <h2 class="mb-0"><a href="{{ url_for('library.index') }}">Энциклопедия</a></h2>
+    {% for item in articles %}<a class="mt-2" href="{{ url_for('library.article', article_id=item.id) }}">{{ item.title }}</a>{% endfor %}
+</section>
+{% endif %}
+</div>
+{% include "_discussion.html" %}
+{% endblock %}
+{% block scripts %}
+<script>
+    // Поиск ведёт к конкретному комментарию, а поздравление — сразу к форме.
+    const tabs = [...document.querySelectorAll('.person-tabs a')];
+    function showPersonTab() {
+        const target = document.getElementById(location.hash.slice(1));
+        const active = tabs.find(link => document.getElementById(link.hash.slice(1)).contains(target))
+            || (new URLSearchParams(location.search).get('greet') === '1' ? tabs.at(-1) : tabs[0]);
+        for (const link of tabs) {
+            document.getElementById(link.hash.slice(1)).hidden = link !== active;
+            if (link === active) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+        }
+        if (target && target.id.startsWith('comment')) target.scrollIntoView({block: 'center'});
+    }
+    tabs.forEach(link => link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+        showPersonTab();
+    }));
+    window.addEventListener('hashchange', showPersonTab);
+    showPersonTab();
+</script>
+{% if full_access and relatives %}
+<script>
+    const kind = document.querySelector('#relative-kind');
+    kind.onchange = () => document.querySelector('#link-wedding').hidden = kind.value !== 'spouse';
+    kind.onchange();
+</script>
+{% endif %}
 {% endblock %}

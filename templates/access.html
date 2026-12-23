@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% macro choose_role(selected, title) %}
+<select class="form-select" name="role" aria-label="{{ title }}">
+    {% for value, label in role_names.items() %}
+    <option value="{{ value }}" {% if value == selected %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+</select>
+{% endmacro %}
+{% block content %}
+<a href="{{ url_for('main.tree_detail') }}">← {{ tree.name }}</a>
+<div class="page-head"><h1>Участники и доступ</h1>
+    <a class="btn btn-outline-primary" href="{{ url_for('activity.index') }}">Журнал действий</a>
+</div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="card card-body mb-4">
+            <h2>Пригласить участника</h2>
+            <p class="text-secondary">Ссылку можно использовать один раз. Она подходит и для тех, у кого уже есть аккаунт.</p>
+            <form class="d-flex flex-wrap gap-2 member-row" method="post" action="{{ url_for('main.generate_invite') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="tree_context" value="{{ tree.id }}">
+                {{ choose_role('viewer', 'Права приглашённого') }}
+                <button class="btn btn-primary">Создать ссылку</button>
+            </form>
+            {% for invite in invites %}
+                <div class="border-top mt-3 pt-3">
+                    <p class="mb-2">{{ role_names.get(invite.role, 'Неизвестная роль') }} · {{ invite.created_at.strftime('%d.%m.%Y') if invite.created_at }}</p>
+                    <form class="d-flex flex-wrap gap-2 member-row" method="post" action="{{ url_for('access.revoke_invite', invite_id=invite.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="tree_context" value="{{ tree.id }}">
+                        <input type="hidden" name="token" value="{{ invite.token }}">
+                        <input class="form-control" readonly aria-label="Ссылка на приглашение" value="{{ url_for('access.accept_invite', token=invite.token, _external=true) }}" onclick="this.select()">
+                        <button type="button" class="btn btn-outline-primary copy">Копировать</button>
+                        <button class="btn btn-outline-danger">Отозвать</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </section>
+        <section class="card card-body">
+            <h2>Участники</h2>
+            <div class="d-flex justify-content-between"><strong>{{ current_user.username }}</strong> Владелец</div>
+            {% for member in members %}
+            <div class="border-top mt-3 pt-3">
+                {% if member.user %}
+                <strong>{{ member.user.username }}</strong>
+                {% if member.user_id in links %}
+                <form method="post" action="{{ url_for('occasions.remove_link', uid=member.user_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="tree_context" value="{{ tree.id }}">
+                    {{ links[member.user_id].full_name }}
+                    <button class="btn btn-link btn-sm">Снять привязку</button>
+                </form>
+                {% endif %}
+                <form method="post" class="d-flex flex-wrap gap-2 mt-2 member-row" action="{{ url_for('access.change_member', permission_id=member.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="tree_context" value="{{ tree.id }}">
+                    {{ choose_role(member.role, 'Роль ' ~ member.user.username) }}
+                    <button class="btn btn-outline-primary">Сохранить</button>
+                    <button class="btn btn-outline-danger" name="action" value="revoke" onclick="return confirm('Закрыть доступ участнику? Его записи останутся в дереве.')">Закрыть доступ</button>
+                </form>
+                {% else %}
+                <small class="text-secondary">Участник №{{ member.user_id }} отсутствует в базе. Доступ не действует.</small>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </section>
+    </div>
+    <aside class="col-lg-5">
+        <div class="card card-body">
+            <h2>Что разрешает каждая роль</h2>
+            <dl class="mb-0">
+                <dt>Только просмотр</dt><dd>Читать карточки и обсуждения, смотреть дерево, граф и карту.</dd>
+                <dt>Добавление</dt><dd>Также создавать отдельные карточки и участвовать в обсуждениях.</dd>
+                <dt>Свои записи</dt><dd>Также редактировать созданные вами карточки и их фотографии.</dd>
+                <dt>Полный доступ</dt><dd>Редактировать все карточки и связи, работать с корзиной, импортом и экспортом.</dd>
+            </dl>
+            <small class="text-secondary">Управлять участниками, объединять дубликаты, переносить записи и очищать корзину может только владелец.</small>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.copy').forEach(button => {
+    button.addEventListener('click', async () => {
+        const input = button.form.querySelector('[readonly]');
+        try {
+            await navigator.clipboard.writeText(input.value);
+            button.textContent = 'Скопировано';
+        } catch {
+            input.select();
+            button.textContent = 'Скопируйте выделенный текст';
+        }
+    });
+});
+</script>
+{% endblock %}

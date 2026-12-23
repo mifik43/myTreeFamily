@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Семейная анкета</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="container auth-page py-3">
+    <h1>Семейная анкета</h1>
+    {% if closed %}
+    <p>Ссылка недействительна, уже использована или срок её действия истёк. Попросите новую ссылку у владельца дерева.</p>
+    {% elif sent %}
+    <p>Спасибо! Владелец получил анкету и проверит её перед сохранением.</p>
+    {% else %}
+    <p>Ссылкой можно воспользоваться один раз. После проверки владельцем сведения смогут увидеть участники семейного дерева. Заполняйте анкету только по просьбе знакомого вам человека.</p>
+    {% if not new %}<p>Укажите только те сведения, которые хотите дополнить или исправить. Пустые поля сохранят прежние значения.</p>{% endif %}
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% include "_answers.html" %}
+    </form>
+    {% endif %}
+</main>
+</body>
+</html>

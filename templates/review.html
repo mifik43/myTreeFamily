@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('forms.index') }}">← Анкеты и правки</a>
+<h1 class="mt-3">{{ item.person.full_name if item.person else 'Новая карточка' }}</h1>
+<p>{{ 'Предложение от ' ~ item.author.username if item.author else 'Анкета по ссылке. Личность отправителя не проверена.' }}</p>
+<form class="card card-body" method="post">
+    {{ context(tree) }}
+    <input type="hidden" name="version" value="{{ version }}">
+    {% for label, old, new in changes %}
+    <div class="row g-2 mb-3 border-bottom pb-3">
+        <strong class="col-md-3">{{ label }}</strong>
+        {% if item.person %}<div class="col-md-4"><small class="text-secondary d-block">Сейчас</small><span class="discussion-text">{{ old or '—' }}</span></div>{% endif %}
+        <div class="col-md-5"><small class="text-secondary d-block">Предложено</small><span class="discussion-text">{{ new }}</span></div>
+    </div>
+    {% else %}<p>Данные уже совпадают. Предложение можно отклонить.</p>{% endfor %}
+    {% if not item.person and item.answers.extra_info %}
+        <p>Заметки новой карточки будут видны только владельцу. Это можно изменить в настройках приватности.</p>
+    {% endif %}
+    {% if duplicates %}
+    <div class="alert alert-warning">
+        <strong>Возможные дубликаты</strong>
+        {% for p in duplicates %}<a class="d-block" href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }} · {{ p.birth_display }}</a>{% endfor %}
+        <label class="mt-2"><input type="checkbox" class="form-check-input" name="confirm_duplicate" value="1" required> Это другой человек</label>
+    </div>
+    {% endif %}
+    <div class="d-flex gap-2 flex-wrap">
+        {% if changes %}<button class="btn btn-primary" name="action" value="accept">{{ 'Принять правку' if item.person else 'Создать карточку' }}</button>{% endif %}
+        <button class="btn btn-outline-danger" name="action" value="reject" formnovalidate>Отклонить</button>
+    </div>
+</form>
+{% endblock %}

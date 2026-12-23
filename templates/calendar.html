@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="{{ url_for('main.tree_detail') }}">← {{ tree.name }}</a>
+<div class="page-head">
+    <h1>Семейный календарь</h1>
+    <form method="get" class="d-flex flex-wrap gap-2">
+        <select name="month" class="form-select w-auto" aria-label="Месяц">
+            <option value="0">Весь год</option>
+            {% for label in months %}<option value="{{ loop.index }}" {% if month == loop.index %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <input type="number" name="year" value="{{ year }}" min="1" max="9999" class="form-control" style="width:7rem" aria-label="Год" required>
+        <button class="btn btn-primary">Показать</button>
+    </form>
+</div>
+<p class="text-secondary">Событий · {{ events|length }}. Учитываются полные даты. В обычный год события 29 февраля показаны 28 февраля.</p>
+{% for day, label, person, spouse, original in events %}
+    {% if loop.changed(day.month) %}<h2 class="mt-4">{{ months[day.month - 1] }} {{ year }}</h2>{% endif %}
+    <article class="card card-body mb-2 {% if day == today %}border-success{% endif %}">
+        <div class="d-flex gap-3 align-items-center">
+            <div class="event-date">{{ day.strftime('%d.%m') }}</div>
+            <div>
+                <div class="text-secondary small">{% if day == today %}<strong>Сегодня · </strong>{% endif %}{{ label }} · {{ original.strftime('%d.%m.%Y') }}</div>
+                <a href="{{ url_for('person.person_detail', person_id=person.id) }}">{{ person.full_name }}</a>
+                {% if spouse %} и <a href="{{ url_for('person.person_detail', person_id=spouse.id) }}">{{ spouse.full_name }}</a>{% endif %}
+                {% set n = year - original.year %}
+                {% if n > 0 %}<small class="text-secondary"> · {{ n }} {{ 'лет' if 11 <= n % 100 <= 14 else 'год' if n % 10 == 1 else 'года' if n % 10 in (2,3,4) else 'лет' }}</small>{% endif %}
+            </div>
+        </div>
+    </article>
+{% else %}<div class="card card-body">На этот период нет событий с полными датами.</div>{% endfor %}
+{% endblock %}

@@ -27,7 +27,7 @@ login_manager.login_view = 'login'
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return db.session.get(User, int(user_id))
 
 # -------------------- ВСПОМОГАТЕЛЬНЫЕ --------------------
 def find_duplicates(surname, name, patronymic, birth_year, tree):
@@ -281,7 +281,9 @@ def add_person():
 @login_required
 def person_detail(person_id):
     tree = current_user.tree
-    person = Person.query.get_or_404(person_id)
+    person = db.session.get(Person, person_id)
+    if not person:
+        abort(404)
     if person.tree_id != tree.id:
         abort(403)
     children = set(person.children_father + person.children_mother)
@@ -296,7 +298,9 @@ def person_detail(person_id):
 @login_required
 def edit_person(person_id):
     tree = current_user.tree
-    person = Person.query.get_or_404(person_id)
+    person = db.session.get(Person, person_id)
+    if not person:
+        abort(404)
     if person.tree_id != tree.id:
         abort(403)
 
@@ -422,7 +426,9 @@ def add_child(person_id):
 @login_required
 def add_spouse(person_id):
     tree = current_user.tree
-    person = Person.query.get_or_404(person_id)
+    person = db.session.get(Person, person_id)
+    if not person:
+        abort(404)
     if person.tree_id != tree.id:
         abort(403)
 
@@ -559,7 +565,9 @@ def add_parent(person_id):
 @login_required
 def add_sibling(person_id):
     tree = current_user.tree
-    person = Person.query.get_or_404(person_id)
+    person = db.session.get(Person, person_id)
+    if not person:
+        abort(404)
     if person.tree_id != tree.id:
         abort(403)
 
@@ -623,7 +631,9 @@ def add_sibling(person_id):
 @login_required
 def remove_sibling(person_id, sibling_id):
     tree = current_user.tree
-    person = Person.query.get_or_404(person_id)
+    person = db.session.get(Person, person_id)
+    if not person:
+        abort(404)
     sibling = Person.query.get_or_404(sibling_id)
     if person.tree_id != tree.id or sibling.tree_id != tree.id:
         abort(403)
@@ -644,7 +654,9 @@ def remove_sibling(person_id, sibling_id):
 @login_required
 def add_step_parent(person_id):
     tree = current_user.tree
-    person = Person.query.get_or_404(person_id)
+    person = db.session.get(Person, person_id)
+    if not person:
+        abort(404)
     if person.tree_id != tree.id:
         abort(403)
 
@@ -707,7 +719,9 @@ def add_step_parent(person_id):
 @login_required
 def remove_parent(person_id, parent_id):
     tree = current_user.tree
-    person = Person.query.get_or_404(person_id)
+    person = db.session.get(Person, person_id)
+    if not person:
+        abort(404)
     parent = Person.query.get_or_404(parent_id)
     if person.tree_id != tree.id or parent.tree_id != tree.id:
         abort(403)
@@ -842,7 +856,9 @@ def confirm_person():
 @login_required
 def delete_person(person_id):
     tree = current_user.tree
-    person = Person.query.get_or_404(person_id)
+    person = db.session.get(Person, person_id)
+    if not person:
+        abort(404)
     if person.tree_id != tree.id:
         abort(403)
     Marriage.query.filter((Marriage.husband_id == person.id) | (Marriage.wife_id == person.id)).delete()
@@ -856,6 +872,22 @@ def delete_person(person_id):
 # -------------------- СОЗДАНИЕ ТАБЛИЦ --------------------
 with app.app_context():
     db.create_all()
-
+def get_local_ip():
+    """Получает локальный IP-адрес для доступа по сети"""
+    try:
+        # Создаем временное соединение чтобы определить IP
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+        return ip
+    except:
+        return "не удалось определить"
+    
 if __name__ == '__main__':
-    app.run(debug=True)
+    app = create_app()
+    local_ip = get_local_ip()
+    app.run(
+        host='0.0.0.0',  # Доступ со всех интерфейсов
+        port=5500,       # Порт (можно изменить при необходимости)            
+        threaded=True    # Для обработки нескольких запросов одновременно
+    )

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context, person_options, photo_fields %}
+{% block content %}
+{% include "_family_nav.html" %}
+<h1>{{ photo.info.caption or photo.person.full_name }}</h1>
+<div class="row g-4">
+<div class="col-lg-8">
+    <div class="photo-frame">
+        <div class="photo-stage" id="stage">
+            <img id="picture" alt="{{ photo.info.caption or photo.person.full_name }}" src="{{ url_for('person.show_photo', person_id=photo.person_id, photo_id=photo.id) }}">
+            {% for tag in tags %}{% if tag.x is not none %}
+            <a class="photo-pin" href="{{ url_for('person.person_detail', person_id=tag.person_id) }}" title="{{ tag.person.full_name }}" aria-label="{{ tag.person.full_name }}" style="left:{{ tag.x }}%;top:{{ tag.y }}%">{{ loop.index }}</a>
+            {% endif %}{% endfor %}
+            <span class="photo-pin pending" id="pin" hidden>+</span>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap justify-content-between mt-2 gap-2">
+        <span>{{ [photo.info.year, photo.info.place]|select|join(' · ') }}</span>
+        <a target="_blank" rel="noopener" href="{{ url_for('person.show_photo', person_id=photo.person_id, photo_id=photo.id) }}">Открыть оригинал ↗</a>
+    </div>
+    <p>Карточка · <a href="{{ url_for('person.person_detail', person_id=photo.person_id) }}">{{ photo.person.full_name }}</a></p>
+</div>
+<div class="col-lg-4">
+<section class="card card-body">
+    <h2>На снимке</h2>
+    {% for tag in tags %}
+    <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+        <strong>{{ loop.index }}</strong>
+        <a href="{{ url_for('person.person_detail', person_id=tag.person_id) }}">{{ tag.person.full_name }}</a>
+        {% if full_access %}
+        <form class="ms-auto" method="post">{{ context(tree) }}<input type="hidden" name="person_id" value="{{ tag.person_id }}">
+            <button name="action" value="remove" aria-label="Снять отметку {{ tag.person.full_name }}" class="btn btn-sm btn-outline-secondary">×</button></form>
+        {% endif %}
+    </div>
+    {% else %}<p class="text-secondary">Пока никого не отметили.</p>{% endfor %}
+    {% if full_access %}
+    <form method="post" class="mt-3">
+        {{ context(tree) }}
+        <p class="small" id="hint" aria-live="polite">Нажмите на фото, чтобы указать место. Можно просто выбрать человека из списка. Повторный выбор переместит отметку.</p>
+        <input type="hidden" id="x" name="x"><input type="hidden" id="y" name="y">
+        <select class="form-select mb-2" aria-label="Кого отметить" name="person_id" required><option value="">Выберите человека</option>{{ person_options(people) }}</select>
+        <button class="btn btn-primary" name="action" value="tag">Отметить</button>
+        <button class="btn btn-link" type="button" id="clear-pin" hidden>Сбросить точку</button>
+    </form>
+    {% endif %}
+</section>
+{% if full_access %}
+<details class="card card-body mt-3"><summary>Подпись и место съёмки</summary>
+    <form method="post" class="mt-3">{{ context(tree) }}{{ photo_fields(photo.info) }}
+        <button class="btn btn-primary" name="action" value="save">Сохранить</button></form>
+</details>
+{% endif %}
+</div></div>
+{% endblock %}
+{% block scripts %}
+{% if full_access %}
+<script>
+const picture = document.getElementById('picture');
+const pin = document.getElementById('pin');
+const clearPin = document.getElementById('clear-pin');
+const hint = document.getElementById('hint');
+const instructions = hint.textContent;
+picture.style.cursor = 'crosshair';
+picture.addEventListener('click', event => {
+    const rect = picture.getBoundingClientRect();
+    const x = (100 * (event.clientX - rect.left) / rect.width).toFixed(3);
+    const y = (100 * (event.clientY - rect.top) / rect.height).toFixed(3);
+    document.getElementById('x').value = x;
+    document.getElementById('y').value = y;
+    pin.style.left = x + '%';
+    pin.style.top = y + '%';
+    clearPin.hidden = pin.hidden = false;
+    hint.textContent = 'Точка выбрана. Выберите человека и нажмите «Отметить».';
+});
+clearPin.addEventListener('click', () => {
+    document.getElementById('x').value = document.getElementById('y').value = '';
+    clearPin.hidden = pin.hidden = true;
+    hint.textContent = instructions;
+});
+</script>
+{% endif %}
+{% endblock %}

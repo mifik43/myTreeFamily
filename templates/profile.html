@@ -1,11 +1,52 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Профиль</h1>
-<form method="POST">
-    <div class="mb-3">
-        <label>Email (для связи с другими исследователями)</label>
-        <input type="email" name="email" class="form-control" value="{{ user.email or '' }}" placeholder="example@mail.com">
+<h1>Профиль · {{ user.username }}</h1>
+<p class="text-secondary">Номер пользователя · {{ user.id }}</p>
+<a class="btn btn-outline-primary mb-3" href="{{ url_for('accounts.change') }}">Сменить пароль</a>
+<a class="btn btn-outline-secondary mb-3" href="{{ url_for('activity.logins') }}">Мои входы</a>
+<form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="email">Электронная почта</label>
+    <input type="email" name="email" id="email" class="form-control" value="{{ user.email or '' }}" maxlength="120">
+    <small class="text-secondary">Новый адрес нужно подтвердить по ссылке в письме. Если очистить поле, письма приходить не будут.</small>
+    {% if user.email and (not user.account or user.account.verified_email != user.email) and not (settings and settings.pending_email) %}
+    <div class="alert alert-warning mt-3">Чтобы восстанавливать пароль по почте, подтвердите адрес.
+        <button class="btn btn-outline-secondary btn-sm" name="verify" value="1">Отправить ссылку</button>
     </div>
+    {% endif %}
+    {% if settings and settings.pending_email %}
+    <div class="alert alert-info mt-3">Ожидает подтверждения {{ settings.pending_email }}
+        <button name="cancel_change" value="1" class="btn btn-sm btn-outline-secondary">Отменить смену</button>
+    </div>
+    {% endif %}
+    <h2 class="mt-4">Уведомления по почте</h2>
+    <label class="d-block mb-3"><input type="checkbox" class="form-check-input" name="events" {% if not settings or settings.events %}checked{% endif %}>
+        Новые участники, комментарии, упоминания и запросы на слияние</label>
+    <label class="d-block mb-3"><input type="checkbox" class="form-check-input" name="announcements" {% if not settings or settings.announcements %}checked{% endif %}>
+        Сообщения владельцев деревьев и администрации сайта</label>
+    <h2 class="mt-4">Семейный календарь</h2>
+    <p class="text-secondary">Для всех ваших деревьев. Письма приходят только на подтверждённую почту.</p>
+    <input type="hidden" name="calendar_settings" value="1">
+    {% for field, label in preferences.items() %}
+    <label class="d-block mb-2"><input class="form-check-input" type="checkbox" name="{{ field }}" {% if user.account and user.account[field] %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+    {% if config.MAIL_SUPPRESS_SEND %}<p class="text-secondary">Отправка писем на сайте сейчас отключена.</p>{% endif %}
     <button class="btn btn-primary">Сохранить</button>
 </form>
+{% if active_tree %}
+<form class="mt-4" method="post" action="{{ url_for('occasions.link_person') }}">
+    <h2>Это я на дереве · {{ active_tree.name }}</h2>
+    <p class="text-secondary">Выберите свою карточку для личных поздравлений. Колокольчик покажет, когда вас отметят на снимке или добавят в историю. Привязку видит владелец дерева.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="tree_context" value="{{ active_tree.id }}">
+    <select class="form-select mb-3" name="person_id" required aria-label="Моя карточка">
+        <option value="">Выберите карточку</option>
+        {% for p in candidates %}
+        <option value="{{ p.id }}" {% if identity and identity.person_id == p.id %}selected{% endif %}>{{ p.full_name }} · {{ p.birth_display }} · №{{ p.id }}</option>
+        {% endfor %}
+    </select>
+    <button class="btn btn-primary">Привязать</button>
+    {% if identity %}<button class="btn btn-link" name="action" value="unlink" formnovalidate>Снять привязку</button>{% endif %}
+</form>
+{% endif %}
 {% endblock %}

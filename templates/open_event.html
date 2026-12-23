@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Открыть уведомление</h1>
+<p>Чтобы перейти по ссылке из письма, переключитесь на дерево «{{ tree.name }}». Перед этим сохраните изменения в других вкладках.</p>
+<form method="post" class="d-flex gap-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary">Переключиться и открыть</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('main.tree_detail') }}">Отмена</a>
+</form>
+{% endblock %}

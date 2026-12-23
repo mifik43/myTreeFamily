@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_family_forms.html" import context %}
 {% block content %}
 <h1>История изменений: {{ person.full_name }}</h1>
 {% if logs %}
-    <table class="table table-striped">
+    <div class="table-responsive"><table class="table table-striped">
         <thead>
             <tr>
                 <th>Дата</th>
@@ -18,13 +19,29 @@
                 <td>{{ log.user.username }}</td>
                 <td>
                     {% if log.action == 'create' %}Создание
+                    {% elif log.action == 'merged_create' %}Создание дубликата
+                    {% elif log.action == 'relationship' %}Семейные связи
+                    {% elif log.action == 'undo' %}Отмена правки
                     {% elif log.action == 'update' %}Обновление
                     {% elif log.action == 'delete' %}Удаление
+                    {% elif log.action == 'restore' %}Восстановление
                     {% elif log.action == 'merge' %}Объединение
                     {% endif %}
                 </td>
                 <td>
-                    {% if log.old_values or log.new_values %}
+                    {% set rev = log.revision %}
+                    {% if full_access and rev and rev.tree_id == tree.id and rev.person_id == person.id %}
+                        {% for key, label in fields.items() if rev.before[key] != rev.after[key] %}
+                        <div class="text-break"><strong>{{ label }}</strong> · {{ rev.before[key] or '—' }} → {{ rev.after[key] or '—' }}</div>
+                        {% endfor %}
+                        {% if loop.first and can_undo %}
+                        <form class="mt-2" method="post" action="{{ url_for('person.undo_edit', person_id=person.id, log_id=log.id) }}"
+                              onsubmit="return confirm('Восстановить прежние поля карточки? Файлы и родственные связи сохранятся.')">
+                            {{ context(tree) }}
+                            <button class="btn btn-sm btn-outline-primary">{{ 'Повторить правку' if log.action == 'undo' else 'Отменить правку' }}</button>
+                        </form>
+                        {% endif %}
+                    {% elif show_legacy and (log.old_values or log.new_values) %}
                         <small>
                             {% if log.old_values %}<strong>Было:</strong> {{ log.old_values }}<br>{% endif %}
                             {% if log.new_values %}<strong>Стало:</strong> {{ log.new_values }}{% endif %}
@@ -36,7 +53,7 @@
             </tr>
         {% endfor %}
         </tbody>
-    </table>
+    </table></div>
 {% else %}
     <p>Записей об изменениях нет.</p>
 {% endif %}

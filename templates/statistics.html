@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_family_nav.html" %}
+<h1>Статистика рода</h1>
+<div class="row g-3">
+    {% for label, value in metrics.items() %}
+    <div class="col-6 col-lg-3"><div class="card card-body h-100">
+        <span class="text-secondary">{{ label }}</span><strong class="fs-2">{{ value }}</strong>
+    </div></div>
+    {% endfor %}
+</div>
+<p class="text-secondary my-3">Поколения считаются по самой длинной известной цепочке от предка к потомку. В расчётах участвуют только карточки вне корзины.</p>
+<div class="row g-3">
+{% for title, items in charts.items() %}
+    <section class="col-md-6">
+        <div class="card card-body h-100">
+            <h2>{{ title }}</h2>
+            {% if items %}{% set highest = items|map(attribute=1)|max %}{% endif %}
+            {% for label, count in items %}
+            <div class="d-flex justify-content-between mt-2 gap-3"><span>{{ label }}</span><strong>{{ count }}</strong></div>
+            <div class="stat-track" aria-hidden="true"><div style="width:{{ (100 * count / highest)|round(1) }}%"></div></div>
+            {% else %}<p class="text-secondary">Пока нет данных.</p>{% endfor %}
+        </div>
+    </section>
+{% endfor %}
+</div>
+<section class="card card-body mt-3">
+    <h2>Продолжительность жизни</h2>
+    {% if known %}
+    <p>Среднее число полных лет · <strong>{{ average|string|replace('.', ',') }}</strong>. Учтено карточек с полными датами рождения и смерти · {{ known }}.</p>
+    <h3>Долгожители</h3>
+    {% for age, p in oldest %}
+        <div class="d-flex justify-content-between border-top py-2 gap-3">
+            <a href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }} · {{ p.birth_year }}–{{ p.death_year }}</a>
+            <strong>{{ age }}</strong>
+        </div>
+    {% endfor %}
+    {% else %}Пока нет карточек с полными датами рождения и смерти.{% endif %}
+</section>
+{% endblock %}

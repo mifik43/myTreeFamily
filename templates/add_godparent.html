@@ -2,6 +2,7 @@
 {% block content %}
 <h1>Добавить крёстного/крёстную для {{ person.full_name }}</h1>
 <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="row">
         <div class="col-md-6 mb-3">
             <label>Фамилия *</label>
@@ -16,37 +17,8 @@
         <label>Отчество</label>
         <input type="text" name="patronymic" class="form-control">
     </div>
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label>Дата рождения</label>
-            <input type="text" name="birth_date_input" class="form-control" placeholder="дд.мм.гггг или год">
-        </div>
-        <div class="col-md-6 mb-3">
-            <label>Примечание к рождению</label>
-            <input type="text" name="birth_notes" class="form-control">
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label>Дата смерти</label>
-            <input type="text" name="death_date_input" class="form-control" placeholder="дд.мм.гггг или год">
-        </div>
-        <div class="col-md-6 mb-3">
-            <label>Примечание к смерти</label>
-            <input type="text" name="death_notes" class="form-control">
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label>Город рождения</label>
-            <input type="text" name="birth_city" class="form-control">
-        </div>
-        <div class="col-md-6 mb-3">
-            <label>Дополнительная информация</label>
-            <input type="text" name="extra_info" class="form-control">
-        </div>
-    </div>
-    <div class="mb-3">
+    {% include "_life_fields.html" %}
+        <div class="mb-3">
         <label>Пол *</label>
         <div>
             <div class="form-check form-check-inline">

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('person.person_detail', person_id=person.id) }}">← {{ person.full_name }}</a>
+<h1 class="mt-3">Приватность карточки</h1>
+<p>Владелец всегда видит заметки и контакты. Выберите, кому ещё они доступны. Ограничения действуют и для редакторов.
+Имя, даты, фотографии, переезды и обсуждения по-прежнему видны участникам дерева.</p>
+<form method="post">
+    {{ context(tree) }}
+    <div class="row g-3">
+        {% for key, label in groups.items() %}
+        <div class="col-md-6">
+            <fieldset class="card card-body h-100">
+                <legend class="fs-5">{{ label }}</legend>
+                <select class="form-select" name="{{ key }}" aria-label="{{ label }}">
+                    <option value="all" {% if key not in audiences %}selected{% endif %}>Все участники дерева</option>
+                    <option value="owner" {% if audiences.get(key) == [] %}selected{% endif %}>Только владелец</option>
+                    <option value="selected" {% if audiences.get(key) %}selected{% endif %}>Выбранные участники</option>
+                </select>
+                <div class="mt-3">
+                    {% for member in members %}
+                    <label class="d-flex align-items-start py-1"><input class="form-check-input flex-shrink-0 me-2" type="checkbox" name="{{ key }}_users" value="{{ member.id }}"
+                        {% if member.id in audiences.get(key, []) %}checked{% endif %}><span class="text-break">{{ member.username }}</span></label>
+                    {% else %}В дереве пока нет других участников.{% endfor %}
+                </div>
+            </fieldset>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="text-secondary mt-3">Ограничения применяются к карточке, её истории, поиску и новым выгрузкам. В архиве ZIP владельца остаются все данные.</p>
+    <button class="btn btn-primary">Сохранить</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.querySelectorAll('fieldset select').forEach(select => {
+        function updateAudience() { select.nextElementSibling.hidden = select.value !== 'selected'; }
+        select.addEventListener('change', updateAudience);
+        updateAudience();
+    });
+</script>
+{% endblock %}

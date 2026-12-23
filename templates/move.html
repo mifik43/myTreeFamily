@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context, person_options %}
+{% block content %}
+<a href="{{ url_for('main.tree_map') }}">← Карта · {{ tree.name }}</a>
+<h1 class="mt-3">{{ 'Изменить переезд' if move else 'Добавить переезд' }}</h1>
+<form class="card card-body" method="post">
+    {{ context(tree) }}
+    <div class="row g-3">
+        <label class="col-md-7">Кто переехал
+            <select class="form-select" name="person_id" required><option value="">Выберите человека</option>{{ person_options(people, selected) }}</select>
+        </label>
+        <label class="col-md-5">Когда<input class="form-control" name="date" value="{{ request.form.get('date', move.when or '') }}" placeholder="1984, 05.1984 или 15.05.1984" required></label>
+        {% for key, label in [('origin','Откуда'),('destination','Куда')] %}
+        <label class="col-md-6">{{ label }}<input class="form-control" name="{{ key }}" maxlength="200" value="{{ request.form.get(key, move[key] or '') }}" required></label>
+        {% endfor %}
+        <label class="col-12">Заметка или источник<textarea class="form-control" name="note" rows="3" maxlength="1000">{{ request.form.get('note', move.note or '') }}</textarea></label>
+    </div>
+    <p class="text-secondary mt-2">Переезд появится в летописи и семейной книге. Для карты достаточно названий населённых пунктов.</p>
+    <button class="btn btn-primary align-self-start">Сохранить переезд</button>
+</form>
+{% endblock %}

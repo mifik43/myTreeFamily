@@ -2,32 +2,90 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Семейное древо</title>
-
-    <!-- PWA -->
+    <script>
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+        let theme = 'auto';
+        try { theme = localStorage.getItem('family-theme') || 'auto'; } catch {}
+        function applyTheme() {
+            const mode = theme === 'auto' ? (systemTheme.matches ? 'dark' : 'light') : theme;
+            document.documentElement.dataset.bsTheme = mode;
+        }
+        applyTheme();
+        systemTheme.addEventListener('change', applyTheme);
+    </script>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-    <meta name="theme-color" content="#212529">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Семейное древо">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192x192.png') }}">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="theme-color" content="#153f37">
+    <link rel="icon" href="{{ url_for('static', filename='icons/tree.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container">
-            <a class="navbar-brand" href="{{ url_for('main.tree_detail') }}">Семейное древо</a>
-            <div class="navbar-nav ms-auto">
+<body{% if current_user.is_authenticated and active_tree %} class="has-mobile-nav"{% endif %}>
+    <nav class="navbar navbar-dark" aria-label="Основная навигация">
+        <div class="container position-relative justify-content-start flex-nowrap">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}" aria-label="Семейное древо · Главная" title="Главная">
+                <img src="{{ url_for('static', filename='icons/tree.svg') }}" width="36" height="36" alt="">
+                <span class="{{ 'd-none d-md-inline' if not current_user.is_authenticated else '' }}">Семейное древо</span>
+            </a>
+            {% if current_user.is_authenticated and active_tree %}
+                <div class="family-links">
+                    <a class="nav-link d-md-none" href="{{ url_for('main.index') }}" {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/></svg>Главная
+                    </a>
+                    <a class="nav-link" href="{{ url_for('main.tree_detail') }}" {% if request.endpoint == 'main.tree_detail' %}aria-current="page"{% endif %}>
+                        <svg class="d-md-none" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v4M5 15v-3h14v3"/><rect x="2" y="15" width="6" height="6" rx="1"/><rect x="16" y="15" width="6" height="6" rx="1"/></svg>
+                        <span class="d-none d-md-inline">Моё дерево</span><span class="d-md-none">Дерево</span>
+                    </a>
+                    {% if may_add %}
+                    <a class="nav-link d-md-none quick-add" href="{{ url_for('person.add_person') }}" aria-label="Добавить персону">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+                    </a>
+                    {% endif %}
+                    {% include "_sections.html" %}
+                    <a class="nav-link nav-icon nav-search" href="{{ url_for('search.index') }}" title="Поиск по сайту" aria-label="Поиск по сайту" {% if request.endpoint == 'search.index' %}aria-current="page"{% endif %}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                        <span class="d-md-none">Поиск</span>
+                    </a>
+                </div>
+            {% endif %}
+            <div class="ms-auto d-flex align-items-center">
                 {% if current_user.is_authenticated %}
-                    <a class="nav-link" href="{{ url_for('main.tree_detail') }}">Моё дерево</a>
-                    <a class="nav-link" href="{{ url_for('auth.profile') }}">Профиль</a>
-                    <span class="navbar-text me-3">{{ current_user.username }}</span>
-                    <a class="nav-link" href="{{ url_for('auth.logout') }}">Выйти</a>
-                {% else %}
+                    <a class="nav-link nav-icon position-relative" href="{{ url_for('notices.index') }}" aria-label="Уведомления · {{ unread_count }}" title="Уведомления">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 6 2 7H3c0-1 2-2 2-7M10 21h4"/></svg>
+                        {% if unread_count %}<span class="nav-count badge rounded-pill text-bg-warning">{{ unread_count }}</span>{% endif %}
+                    </a>
+                {% endif %}
+                <div class="dropdown">
+                    {% if current_user.is_authenticated %}
+                    <button class="nav-link account-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Меню профиля · {{ current_user.username }}" title="Меню профиля">
+                        <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.3"/><path d="M5 19a7.5 7.5 0 0 1 14 0"/></svg>
+                        <span class="d-none d-lg-inline dropdown-toggle">{{ current_user.username|truncate(16, True, '…', 0) }}</span>
+                    </button>
+                    {% else %}
+                    <button class="nav-link nav-icon" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Цветовая тема" title="Цветовая тема">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+                    </button>
+                    {% endif %}
+                    <div class="dropdown-menu {{ 'dropdown-menu-end' if current_user.is_authenticated else '' }}">
+                        {% if current_user.is_authenticated %}
+                            <a class="dropdown-item" href="{{ url_for('auth.profile') }}">Профиль · {{ current_user.username|truncate(16, True, '…', 0) }}</a>
+                            {% if mail_admin and role != 'owner' %}<a class="dropdown-item" href="{{ url_for('mailing.compose') }}">Почта</a>{% endif %}
+                            {% if can_administer %}<a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">Управление</a>{% endif %}
+                            <hr class="dropdown-divider">
+                        {% endif %}
+                        <h2 class="dropdown-header">Цветовая тема</h2>
+                        <button class="dropdown-item" data-theme="auto">Как в системе</button>
+                        <button class="dropdown-item" data-theme="light">Светлая</button>
+                        <button class="dropdown-item" data-theme="dark">Тёмная</button>
+                        {% if current_user.is_authenticated %}
+                            <hr class="dropdown-divider">
+                            <a class="dropdown-item" href="{{ url_for('auth.logout') }}">Выйти</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if not current_user.is_authenticated %}
                     <a class="nav-link" href="{{ url_for('auth.login') }}">Войти</a>
                     <a class="nav-link" href="{{ url_for('auth.register') }}">Регистрация</a>
                 {% endif %}
@@ -35,55 +93,36 @@
         </div>
     </nav>
 
-    <div class="container mt-4">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for cat, msg in messages %}
-                    <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
-                        {{ msg }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
+    <main class="container py-4 {% if request.blueprint == 'auth' %}auth-page{% endif %}">
+        {% for cat, msg in get_flashed_messages(with_categories=true) %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+        </div>
+        {% endfor %}
         {% block content %}{% endblock %}
-    </div>
-
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- CSRF для AJAX -->
+    </main>
+    <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
     <script>
-        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        document.addEventListener('submit', function(e) {
-            if (e.target.tagName === 'FORM') {
-                if (!e.target.querySelector('input[name="csrf_token"]')) {
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = 'csrf_token';
-                    input.value = csrfToken;
-                    e.target.appendChild(input);
-                }
-            }
-        });
-    </script>
-
-    {% block scripts %}{% endblock %}
-
-    <!-- Service Worker -->
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function() {
-                navigator.serviceWorker.register("{{ url_for('static', filename='service-worker.js') }}")
-                    .then(function(registration) {
-                        console.log('Service Worker зарегистрирован:', registration.scope);
-                    })
-                    .catch(function(error) {
-                        console.log('Ошибка регистрации Service Worker:', error);
-                    });
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+        const themes = document.querySelectorAll('[data-theme]');
+        function markTheme() {
+            themes.forEach(button => {
+                button.classList.toggle('active', button.dataset.theme === theme);
+                button.setAttribute('aria-pressed', String(button.dataset.theme === theme));
             });
         }
+        themes.forEach(button => button.addEventListener('click', () => {
+            theme = button.dataset.theme;
+            try { localStorage.setItem('family-theme', theme); } catch {}
+            applyTheme();
+            markTheme();
+        }));
+        markTheme();
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register("{{ url_for('static', filename='service-worker.js') }}");
+        }
     </script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

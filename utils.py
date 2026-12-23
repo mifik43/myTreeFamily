@@ -1,30 +1,17 @@
-from models import Person, Tree, db
+from privacy import visible_note
+from models import Person
+from merges import compatible
 from datetime import datetime
 import re
 
-def find_duplicates(surname, name, patronymic, birth_year, tree, maiden_name=None):
-    if not surname or not name:
-        return {'own': [], 'others': []}
-    query = Person.query.filter(
-        db.or_(Person.surname == surname, Person.maiden_name == surname),
-        Person.name == name
-    )
-    if patronymic:
-        query = query.filter(Person.patronymic == patronymic)
-    if birth_year:
-        query = query.filter(Person.birth_year == birth_year)
-    if maiden_name:
-        query = query.filter(db.or_(Person.surname == surname, Person.maiden_name == maiden_name))
-    persons = query.all()
-    own = [p for p in persons if p.tree_id == tree.id and not p.is_deleted]
-    others = []
-    for p in persons:
-        if p.tree_id != tree.id and not p.is_deleted:
-            t = Tree.query.get(p.tree_id)
-            if t:
-                owner = t.owner
-                others.append((p, owner.username, owner.email))
-    return {'own': own, 'others': others}
+
+def find_duplicates(surname, name, patronymic, birth_year, tree, maiden_name=None, gender=None):
+    # До сохранения проверяем только своё дерево. Обмен доступен владельцу после сохранения.
+    draft = Person(surname=surname, name=name, patronymic=patronymic,
+                   birth_year=birth_year, maiden_name=maiden_name, gender=gender)
+    query = Person.query.filter_by(tree_id=tree.id, deleted_at=None)
+    return [person for person in query if compatible(draft, person)]
+
 
 def parse_date(date_str):
     if not date_str:
@@ -50,20 +37,30 @@ def parse_date(date_str):
                 return year, month, None, None
     return None, None, None, date_str
 
+
+def event_date(form, event):
+    """Единый разбор полей создания, редактирования и добавления родственника."""
+    if event == 'death' and form.get('is_dead') != '1':
+        return None, None, None, None
+    year, month, day, unparsed = parse_date(form.get(event + '_date_input'))
+    notes = '; '.join(filter(None, (unparsed, form.get(event + '_notes', '').strip())))
+    if event == 'death' and not year and not notes:
+        notes = 'Дата неизвестна'
+    return year, month, day, notes or None
+
+
 def apply_filters(persons, search_query=None, ye=False, birth_year_from=None,
                   birth_year_to=None, birth_city_search=None, extra_info_search=None):
     """Применяет фильтры к списку персон и возвращает отфильтрованный список."""
     if search_query:
-        def match_person(p):
-            fields = [p.surname, p.name, p.patronymic or '']
-            if ye:
-                def normalize(s):
-                    return s.replace('ё', 'е').replace('Ё', 'Е')
-                query_norm = normalize(search_query)
-                return any(query_norm in normalize(f) for f in fields)
-            else:
-                return any(search_query.lower() in f.lower() for f in fields)
-        persons = [p for p in persons if match_person(p)]
+        def normalize(value):
+            value = value.casefold()
+            return value.replace('ё', 'е') if ye else value
+
+        terms = normalize(search_query).split()
+        persons = [p for p in persons if all(
+            term in normalize(p.full_name + ' ' + (p.maiden_name or '')) for term in terms
+        )]
 
     if birth_year_from:
         try:
@@ -80,5 +77,6 @@ def apply_filters(persons, search_query=None, ye=False, birth_year_from=None,
     if birth_city_search:
         persons = [p for p in persons if p.birth_city and birth_city_search.lower() in p.birth_city.lower()]
     if extra_info_search:
-        persons = [p for p in persons if p.extra_info and extra_info_search.lower() in p.extra_info.lower()]
+        needle = extra_info_search.lower()
+        persons = [p for p in persons if needle in (visible_note(p) or '').lower()]
     return persons

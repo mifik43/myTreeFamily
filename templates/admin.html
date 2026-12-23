@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Управление сайтом</h1>
+<div class="row g-2 my-3">
+    {% for label, value in stats.items() %}
+    <div class="col-6 col-md-3 col-xl"><div class="card card-body h-100">
+        <small class="text-secondary">{{ label }}</small>
+        <strong class="fs-4">{{ value|filesizeformat if label in ['Фото', 'Документы', 'Аудио'] else value }}</strong>
+    </div></div>
+    {% endfor %}
+</div>
+<h2>Пользователи</h2>
+<form class="d-flex gap-2 mb-3">
+    <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="ФИО, логин или почта" aria-label="Поиск пользователей">
+    <button class="btn btn-primary">Найти</button>
+    {% if search %}<a class="btn btn-link" href="{{ url_for('admin.dashboard') }}">Все</a>{% endif %}
+</form>
+<section class="card card-body">
+{% for u in users %}
+    <div class="row g-2 py-2 align-items-center text-break {% if not loop.first %}border-top{% endif %}">
+        <div class="col-md-4"><a href="{{ url_for('admin.details', uid=u.id) }}"><strong>{{ u.username }}</strong> · №{{ u.id }}</a>
+            <div>{{ [u.surname, u.name, u.patronymic]|select|join(' ') }}</div></div>
+        <div class="col-md-4">{{ u.email or 'Без почты' }}</div>
+        <div class="col-md-4">{{ 'Заблокирован' if not u.is_active else 'Активен' if u.is_confirmed else 'Ожидает подтверждения' }}
+            <div class="small text-secondary">Активность · {{ u.account.last_seen.strftime('%d.%m.%Y %H:%M UTC') if u.account and u.account.last_seen else 'нет данных' }}</div></div>
+    </div>
+{% else %}Никого не нашли.{% endfor %}
+</section>
+<div class="row g-4 mt-2">
+    <section class="col-lg-6"><h2>Действия администрации</h2>
+    {% for log in logs %}
+    <div class="border-bottom py-2"><small>{{ log.created_at.strftime('%d.%m.%Y %H:%M UTC') }} · {{ log.actor.username }}</small><br>{{ log.action }}</div>
+    {% else %}Действий пока нет.{% endfor %}</section>
+    <section class="col-lg-6"><h2>Последние действия в деревьях</h2>
+    {% for log in actions %}
+    <div class="border-bottom py-2"><small>{{ log.timestamp.strftime('%d.%m.%Y %H:%M UTC') if log.timestamp }} · {{ log.user.username or '№' ~ log.user_id }}</small><br>
+        {{ {'create':'Создание', 'update':'Изменение', 'edit':'Изменение', 'delete':'Удаление', 'merge':'Слияние', 'restore':'Восстановление', 'relationship':'Родство'}.get(log.action, log.action) }} · карточка №{{ log.person_id }}</div>
+    {% else %}Действий пока нет.{% endfor %}</section>
+</div>
+{% endblock %}

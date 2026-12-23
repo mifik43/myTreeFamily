@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('documents.index') }}">← Семейный архив</a>
+<h1>{{ doc.title }}</h1>
+<p><a href="{{ url_for('documents.file', doc_id=doc.id) }}" target="_blank" rel="noopener">Открыть оригинал ↗</a>
+    · {{ 'Только владелец' if doc.private else 'Видно участникам дерева' }}</p>
+{% if full_access %}
+<form method="post" class="card card-body">
+    {{ context(tree) }}
+    <p>Распознавание выполняется на сервере сайта. Каждый запуск добавляет одну страницу в конец черновика. Рукописи лучше переписать вручную.</p>
+    <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+        {% if doc.filename.endswith('.pdf') %}
+        <label>Страница PDF<input class="form-control" type="number" name="page" min="1" max="9999" required value="{{ page }}"></label>
+        {% else %}<input type="hidden" name="page" value="1">{% endif %}
+        <button class="btn btn-outline-primary" name="action" value="recognize">Распознать текст</button>
+    </div>
+    <label>Текст для поиска<textarea class="form-control my-2" name="content" rows="16" maxlength="200000">{{ content }}</textarea></label>
+    <div><button name="action" value="save" class="btn btn-primary" formnovalidate>Сохранить</button></div>
+</form>
+{% else %}<article class="card card-body discussion-text">{{ content or 'Текст пока не добавлен.' }}</article>{% endif %}
+{% endblock %}

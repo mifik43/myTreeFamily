@@ -2,6 +2,7 @@
 {% block content %}
 <h1>Добавить приёмного родителя для {{ person.full_name }}</h1>
 <form method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
         <label>Выберите биологического родителя, к которому добавляется супруг(а):</label>
         <select name="parent_id" class="form-select" required>
@@ -32,69 +33,8 @@
     <input type="text" name="maiden_name" class="form-control" value="{{ person.maiden_name if edit else '' }}" placeholder="Только для женщин">
     <small class="text-muted">Если у женщины менялась фамилия — укажите девичью</small>
 </div>
-    <div class="row">
-    <div class="col-md-12 mb-3">
-        <label>Дата рождения</label>
-        <div class="row g-1">
-            <div class="col-3">
-                <select name="birth_day" class="form-select">
-                    <option value="">День</option>
-                    {% for d in range(1,32) %}
-                        <option value="{{ d }}" {% if edit and person.birth_day == d %}selected{% endif %}>{{ d }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-3">
-                <select name="birth_month" class="form-select">
-                    <option value="">Месяц</option>
-                    {% for m in range(1,13) %}
-                        <option value="{{ m }}" {% if edit and person.birth_month == m %}selected{% endif %}>{{ m }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-3">
-                <input type="number" name="birth_year" class="form-control" placeholder="Год" value="{{ person.birth_year if edit else '' }}">
-            </div>
-            <div class="col-3">
-                <input type="text" name="birth_notes" class="form-control" placeholder="Описание" value="{{ person.birth_notes if edit else '' }}">
-            </div>
-        </div>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-12 mb-3">
-        <label>Дата смерти</label>
-        <div class="row g-1">
-            <div class="col-3">
-                <select name="death_day" class="form-select">
-                    <option value="">День</option>
-                    {% for d in range(1,32) %}
-                        <option value="{{ d }}" {% if edit and person.death_day == d %}selected{% endif %}>{{ d }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-3">
-                <select name="death_month" class="form-select">
-                    <option value="">Месяц</option>
-                    {% for m in range(1,13) %}
-                        <option value="{{ m }}" {% if edit and person.death_month == m %}selected{% endif %}>{{ m }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-3">
-                <input type="number" name="death_year" class="form-control" placeholder="Год" value="{{ person.death_year if edit else '' }}">
-            </div>
-            <div class="col-3">
-                <input type="text" name="death_notes" class="form-control" placeholder="Описание" value="{{ person.death_notes if edit else '' }}">
-            </div>
-        </div>
-    </div>
-</div>
-    <div class="mb-3">
-        <label>Город</label>
-        <input type="text" name="city" class="form-control">
-    </div>
-    <div class="mb-3">
+    {% include "_life_fields.html" %}
+        <div class="mb-3">
         <label>Дата брака</label>
         <input type="date" name="marriage_date" class="form-control">
     </div>

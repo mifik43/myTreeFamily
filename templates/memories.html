@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context, person_options %}
+{% block content %}
+{% include "_family_nav.html" %}
+<h1>Аудиовоспоминания</h1>
+{% if full_access and people %}
+<details class="card card-body mb-4" {% if request.method == 'POST' %}open{% endif %}>
+    <summary>＋ Записать или загрузить воспоминание</summary>
+    <form method="post" action="{{ url_for('memories.index') }}" enctype="multipart/form-data" id="memory-form" class="mt-3">
+        {{ context(tree) }}
+        <div class="row g-3">
+            <label class="col-md-6">Чья карточка
+                <select class="form-select" name="person" required><option value="">Выберите человека</option>{{ person_options(people, selected) }}</select>
+            </label>
+            <label class="col-md-6">Название<input class="form-control" name="title" value="{{ request.form.get('title','') }}" maxlength="200" required></label>
+            <label class="col-12">Описание или расшифровка<textarea class="form-control" name="description" rows="3" maxlength="4000">{{ request.form.get('description','') }}</textarea></label>
+            <label class="col-12">Аудиофайл · MP3, WAV, M4A, OGG или WebM до {{ config.AUDIO_LIMIT|filesizeformat(true) }}
+                <input type="file" id="recording" name="recording" accept=".mp3,.wav,.m4a,.ogg,.webm,audio/*" class="form-control" required>
+            </label>
+        </div>
+        <div class="d-flex flex-wrap gap-2 my-3 align-items-center">
+            <button type="button" class="btn btn-outline-primary" hidden id="record">Записать с микрофона</button>
+            <button type="button" class="btn btn-outline-danger" hidden id="stop">Остановить</button>
+            <span class="text-secondary" id="record-status" role="status">Для записи с микрофона откройте сайт через HTTPS или localhost.</span>
+        </div>
+        <audio id="listen" class="w-100" controls hidden></audio>
+        <p>Запись с микрофона остановится через 30 минут. Перед сохранением её можно прослушать. Все участники дерева смогут воспроизвести и скачать файл. Заручитесь согласием рассказчика.</p>
+        <button id="save-memory" class="btn btn-primary">Сохранить воспоминание</button>
+    </form>
+</details>
+{% endif %}
+<form class="d-flex flex-wrap member-row gap-2 mb-4">
+    <select name="person" class="form-select" aria-label="Человек"><option value="">Все персоны</option>{{ person_options(people, selected) }}</select>
+    <input type="search" class="form-control" aria-label="Поиск" name="q" placeholder="Название, человек или описание" value="{{ search }}">
+    <button class="btn btn-primary">Найти</button>
+    <a class="btn btn-link" href="{{ url_for('memories.index') }}">Сбросить</a>
+</form>
+<div class="row g-3">
+{% for m in items %}
+<div class="col-lg-6"><article id="audio-{{ m.id }}" class="card card-body h-100">
+    <h2>{{ m.title }}</h2>
+    <a href="{{ url_for('person.person_detail', person_id=m.person_id) }}">{{ people[m.person_id].full_name }}</a>
+    {% if m.description %}<p class="discussion-text mt-2">{{ m.description }}</p>{% endif %}
+    <audio class="w-100 mt-auto pt-2" controls preload="none" aria-label="{{ m.title }}" src="{{ url_for('memories.file', memory_id=m.id) }}"></audio>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('memories.file', memory_id=m.id, download=1) }}">Скачать</a>
+        {% if full_access %}
+        <form method="post" action="{{ url_for('memories.delete', memory_id=m.id) }}" onsubmit="return confirm('Удалить аудиозапись навсегда?')">
+            {{ context(tree) }}<button class="btn btn-sm btn-outline-danger">Удалить</button>
+        </form>
+        {% endif %}
+    </div>
+</article></div>
+{% else %}<p>Аудиозаписей пока нет.</p>{% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if full_access and people %}<script src="{{ url_for('static', filename='memories.js') }}"></script>{% endif %}
+{% endblock %}

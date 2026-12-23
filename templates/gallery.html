@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context, person_options, photo_fields %}
+{% block content %}
+{% include "_family_nav.html" %}
+<div class="page-head">
+    <h1>Семейная фотогалерея</h1>
+    {% if full_access and people %}<button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#upload" aria-controls="upload">＋ Добавить снимок</button>{% endif %}
+</div>
+{% if full_access and people %}
+<div id="upload" class="collapse">
+    <form method="post" class="card card-body mb-4" enctype="multipart/form-data" action="{{ url_for('gallery.upload') }}">
+        {{ context(tree) }}
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="d-block mb-2">Снимок · JPEG, PNG или GIF до {{ config.DOCUMENT_LIMIT|filesizeformat(true) }}
+                    <input type="file" class="form-control" name="photo" accept="image/jpeg,image/png,image/gif" required></label>
+                <label class="d-block">В какую карточку добавить
+                    <select class="form-select" name="person_id" required><option value="">Выберите человека</option>{{ person_options(people, selected) }}</select></label>
+                <small class="text-secondary">После загрузки можно отметить всех, кто есть на фото.</small>
+            </div>
+            <div class="col-md-6">{{ photo_fields() }}<button class="btn btn-primary">Загрузить</button></div>
+        </div>
+    </form>
+</div>
+{% endif %}
+<div class="d-flex flex-wrap gap-3 mb-3 align-items-center">
+    {% if album %}<h2 class="mb-0 text-break">{{ album.title }}</h2>{% endif %}
+    {% if full_access %}
+        <a href="{{ url_for('gallery.album_form') }}">＋ Создать альбом</a>
+        {% if album %}<a href="{{ url_for('gallery.album_form', album_id=album.id) }}">Изменить альбом</a>{% endif %}
+    {% endif %}
+</div>
+<form class="d-flex flex-wrap gap-2 mb-4 member-row">
+    <select class="form-select" name="album" aria-label="Альбом"><option value="">Все альбомы</option>
+        {% for a in albums %}<option value="{{ a.id }}" {% if album == a %}selected{% endif %}>{{ a.title }}</option>{% endfor %}
+    </select>
+    <select class="form-select" name="year" aria-label="Год съёмки"><option value="">Все годы</option>
+        {% for y in years %}<option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    <input class="form-control" type="search" name="q" value="{{ search }}" aria-label="Поиск по фотографиям" placeholder="Подпись, место, год или ФИО">
+    <select class="form-select" name="person" aria-label="На фотографии"><option value="">Все персоны</option>{{ person_options(people, selected) }}</select>
+    <button class="btn btn-primary">Найти</button>
+    {% if selected or search or album or year %}<a class="btn btn-link" href="{{ url_for('gallery.index') }}">Сбросить</a>{% endif %}
+</form>
+<div class="row g-3">
+{% for photo in photos %}
+<div class="col-sm-6 col-lg-4 col-xl-3">
+    <a class="card overflow-hidden h-100 text-decoration-none" href="{{ url_for('gallery.detail', photo_id=photo.id) }}">
+        <img class="family-preview" src="{{ url_for('gallery.preview', photo_id=photo.id) }}" loading="lazy" alt="Нет предпросмотра · {{ photo.info.caption or people[photo.person_id].full_name }}">
+        <div class="card-body">
+            <strong>{{ photo.info.caption or people[photo.person_id].full_name }}</strong>
+            <div class="small text-secondary">{{ [photo.info.year, photo.info.place]|select|join(' · ') }}</div>
+            <div class="mt-1 small">{{ photo.tags|selectattr('person_id', 'in', people)|map(attribute='person.full_name')|join(', ') }}</div>
+        </div>
+    </a>
+</div>
+{% else %}<p class="text-secondary">{{ 'Подходящих снимков нет.' if search or selected or album or year else 'Здесь появятся снимки из карточек родственников.' }}</p>{% endfor %}
+</div>
+{% endblock %}

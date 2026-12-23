@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('main.tree_detail') }}">← {{ tree.name }}</a>
+<div class="page-head">
+    <h1>Анкеты и правки</h1>
+    <form method="post" action="{{ url_for('forms.create_link') }}">
+        {{ context(tree) }}
+        <button class="btn btn-primary">Создать анкету для новой персоны</button>
+    </form>
+</div>
+<p class="text-secondary">Для дополнения существующей карточки откройте её и выберите «Ещё» → «Создать анкету». Ответы сохраняются в дереве только после вашей проверки.</p>
+<section class="card card-body mb-3">
+    <h2>Ожидают проверки</h2>
+    {% for item in items if item.status == 'pending' %}
+        <div class="border-top py-3 d-flex gap-2 flex-wrap align-items-center justify-content-between">
+            <div>
+                <strong>{{ item.person.full_name if item.person else item.answers.surname ~ ' ' ~ item.answers.name }}</strong>
+                <small class="d-block text-secondary">{{ 'Предложение от ' ~ item.author.username if item.author else 'Анкета №' ~ item.id }} · {{ item.submitted_at|local_time }}</small>
+            </div>
+            <a class="btn btn-outline-primary" href="{{ url_for('forms.review', item_id=item.id) }}">Проверить</a>
+        </div>
+    {% else %}<p class="text-secondary mb-0">Новых ответов и правок пока нет.</p>{% endfor %}
+</section>
+<section class="card card-body">
+    <h2>Действующие ссылки</h2>
+    {% for item in items if item.status == 'open' and item.expires_at > now %}
+        <form class="border-top py-3 d-flex gap-2 flex-wrap align-items-center justify-content-between" method="post" action="{{ url_for('forms.revoke', item_id=item.id) }}">
+            {{ context(tree) }}
+            <div>№{{ item.id }} · {{ item.person.full_name if item.person else 'Новая карточка' }}
+                <small class="d-block text-secondary">До {{ item.expires_at|local_time }}</small>
+            </div>
+            <button class="btn btn-sm btn-outline-danger">Отозвать</button>
+        </form>
+    {% else %}<p class="text-secondary mb-0">Действующих ссылок нет.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="{{ url_for('documents.index') }}">← Семейный архив · {{ tree.name }}</a>
+<h1 class="mt-3">{{ 'Изменить документ' if doc.id else 'Новый документ' }}</h1>
+<form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="tree_context" value="{{ tree.id }}">
+    <div class="row g-4">
+    <section class="col-lg-7">
+        {% if not doc.id %}
+        <label class="d-block mb-3">Файл · PDF, JPG или PNG до {{ config.DOCUMENT_LIMIT|filesizeformat(true) }}
+            <input type="file" class="form-control" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+        {% endif %}
+        <label class="d-block mb-3">Название<input class="form-control" name="title" value="{{ request.form.get('title', doc.title or '') }}" maxlength="200" required></label>
+        <div class="row mb-3 g-2">
+            <label class="col-md-7">Категория<select class="form-select" name="category">
+                {% for key, label in categories.items() %}<option value="{{ key }}" {% if key == request.form.get('category', doc.category) %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></label>
+            <label class="col-md-5">Дата<input type="date" class="form-control" name="date" value="{{ request.form.get('date', doc.date or '') }}"></label>
+        </div>
+        <label class="d-block mb-3">Описание<textarea class="form-control" name="description" rows="3" maxlength="5000">{{ request.form.get('description', doc.description or '') }}</textarea></label>
+        <div class="row g-2">
+        {% for field, (label, length) in fields.items() %}
+        <label class="{{ 'col-md-6' if loop.index <= 2 else 'col-sm-4' }}">{{ label }}
+            <input class="form-control" name="{{ field }}" maxlength="{{ length }}" value="{{ request.form.get(field, doc[field] or '') }}"></label>
+        {% endfor %}
+        </div>
+    </section>
+    <section class="col-lg-5">
+        <label class="d-block mb-4">Кто видит документ
+            <select class="form-select" name="visibility">
+                {% if role == 'owner' %}<option value="private">Только владелец дерева</option>{% endif %}
+                <option value="tree" {% if not doc.private %}selected{% endif %}>Все участники дерева</option>
+            </select></label>
+        <h2>Связанные персоны</h2>
+        <div class="overflow-auto border rounded p-3" style="max-height: 20rem">
+        {% for p in people %}
+            <label class="d-block mb-2"><input class="form-check-input" type="checkbox" name="person_ids" value="{{ p.id }}" {% if p.id in selected %}checked{% endif %}> {{ p.full_name }} · {{ p.birth_display }}</label>
+        {% else %}В дереве пока нет карточек.{% endfor %}
+        </div>
+    </section>
+    </div>
+    <button class="btn btn-primary mt-4">Сохранить документ</button>
+</form>
+{% endblock %}

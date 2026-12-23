@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import person_options %}
+{% macro names(ids) %}
+{% for id in ids %}<div class="py-1"><a href="{{ url_for('person.person_detail', person_id=id) }}">{{ people[id].full_name }}</a> · {{ people[id].birth_year or '—' }}</div>
+{% else %}Нет совпадений{% endfor %}
+{% endmacro %}
+{% block content %}
+{% include "_family_nav.html" %}
+<h1>Сравнение ветвей</h1>
+<p>Выбранные люди входят в подсчёт. Учитываются связи родителей и детей в текущем дереве.</p>
+<form class="row g-2 align-items-end mb-4">
+    {% for key in ['left','right'] %}
+    <label class="col-lg-4">Начало ветви {{ loop.index }}
+        <select class="form-select" name="{{ key }}" required><option value="">Выберите человека</option>{{ person_options(people, roots[loop.index0]) }}</select></label>
+    {% endfor %}
+    <label class="col-lg-2">Направление<select class="form-select" name="mode">
+        <option value="descendants">Потомки</option><option value="ancestors" {% if mode == 'ancestors' %}selected{% endif %}>Предки</option></select></label>
+    <div class="col-lg-2"><button class="btn btn-primary">Сравнить</button></div>
+</form>
+{% if groups %}
+<section class="card card-body mb-3"><h2>В обеих ветвях · {{ common|length }}</h2>{{ names(common) }}</section>
+<div class="row g-3">
+    {% for group in groups %}
+    <div class="col-md-6"><section class="card card-body">
+        <h2>{{ group.root.full_name }}</h2>
+        <p>Карточек · {{ group.people|length }} <span class="ms-3">Поколений · {{ group.depth }}</span></p>
+        <details open><summary>Только в этой ветви · {{ group.unique|length }}</summary>{{ names(group.unique) }}</details>
+    </section></div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

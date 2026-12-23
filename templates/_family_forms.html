@@ -1,0 +1,18 @@
+{% macro context(tree) %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="tree_context" value="{{ tree.id }}">
+{% endmacro %}
+
+{% macro person_options(people, selected=None) %}
+{% for p in people.values() %}
+<option value="{{ p.id }}" {% if selected == p.id %}selected{% endif %}>{{ p.full_name }} · {{ p.birth_year or '—' }} · №{{ p.id }}</option>
+{% endfor %}
+{% endmacro %}
+
+{% macro photo_fields(info=None) %}
+<label class="d-block mb-2">Подпись<input name="caption" class="form-control" maxlength="300" value="{{ info.caption or '' }}"></label>
+<div class="row g-2 mb-3">
+    <label class="col-7">Место<input name="place" class="form-control" maxlength="200" value="{{ info.place or '' }}"></label>
+    <label class="col-5">Год съёмки<input name="year" type="number" min="1" max="9999" class="form-control" value="{{ info.year or '' }}"></label>
+</div>
+{% endmacro %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('main.index') }}">← {{ tree.name }}</a>
+<h1 class="mt-3">Поиск по сайту</h1>
+<form class="card card-body mb-4" role="search">
+    <div class="d-flex flex-wrap gap-2 member-row">
+        <input class="form-control" type="search" aria-label="Поиск по сайту" name="q" placeholder="Имя, место, год или текст" value="{{ query }}" maxlength="160" required autofocus>
+        <select name="section" class="form-select" aria-label="Раздел">
+            <option value="">Все разделы</option>
+            {% for key,label in sections.items() %}<option value="{{ key }}" {% if key == section %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        {% if permissions|length > 1 %}
+        <select name="scope" class="form-select" aria-label="Область поиска">
+            <option value="current">Текущее дерево</option>
+            <option value="all" {% if scope == 'all' %}selected{% endif %}>Все мои деревья</option>
+        </select>
+        {% endif %}
+        <button class="btn btn-primary">Найти</button>
+    </div>
+    <small class="mt-2 text-secondary">Можно ввести несколько слов в любом порядке. Поиск учитывает текст документов и не различает «е» и «ё».</small>
+</form>
+{% if query %}
+<h2>Найдено · {{ total }}</h2>
+{% for r in results %}
+<article class="card card-body mb-2">
+    <div class="small text-secondary mb-1">{{ sections[r.kind] }} · {{ r.tree.name }}</div>
+    {% if r.tree.id == tree.id %}
+    <h3 class="fs-5"><a href="{{ r.url }}">{{ r.title }}</a></h3>
+    {% else %}
+    <form method="post" action="{{ url_for('search.open_result') }}">
+        {{ context(tree) }}
+        <input type="hidden" name="target_tree" value="{{ r.tree.id }}">
+        <input type="hidden" name="kind" value="{{ r.kind }}">
+        <input type="hidden" name="key" value="{{ r.key }}">
+        {% if r.parent %}<input type="hidden" name="parent" value="{{ r.parent }}">{% endif %}
+        <h3 class="fs-5">{{ r.title }}</h3>
+        <button class="btn btn-link p-0 mb-2">Переключиться на «{{ r.tree.name }}» и открыть →</button>
+    </form>
+    {% endif %}
+    {% if r.snippet %}<p class="mb-0">{{ r.snippet }}</p>{% endif %}
+</article>
+{% else %}<p>Попробуйте сократить запрос или выбрать все разделы.</p>{% endfor %}
+<nav class="d-flex gap-3 mt-4">
+    {% if page > 1 %}<a href="{{ url_for('search.index', q=query, scope=scope, section=section, page=page-1) }}">← Назад</a>{% endif %}
+    {% if more %}<a href="{{ url_for('search.index', q=query, scope=scope, section=section, page=page+1) }}">Далее →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+{% if tree %}
+<a href="{{ url_for('access.manage') }}">← Участники · {{ tree.name }}</a>
+<h1 class="mt-3">Журнал действий</h1>
+<p>Журнал виден только владельцу дерева. Показаны события с момента включения журнала. Время · {{ config.FAMILY_TIMEZONE }}</p>
+<form class="d-flex flex-wrap gap-2 member-row mb-3">
+    <select class="form-select" name="actor" aria-label="Участник">
+        <option value="">Все участники</option>
+        {% for user in actors %}<option value="{{ user.id }}" {% if actor == user.id %}selected{% endif %}>{{ user.username }}</option>{% endfor %}
+    </select>
+    <select name="kind" class="form-select" aria-label="Тип действия">
+        <option value="">Все действия</option>
+        {% for key,label in kinds.items() %}<option value="{{ key }}" {% if key == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary">Показать</button>
+    {% if actor or kind %}<a class="btn btn-link" href="{{ url_for('activity.index') }}">Сбросить</a>{% endif %}
+</form>
+{% else %}
+<a href="{{ url_for('auth.profile') }}">← Профиль</a>
+<h1 class="mt-3">Мои входы</h1>
+<p>Здесь видны ваши успешные входы с момента включения журнала. Время · {{ config.FAMILY_TIMEZONE }}</p>
+{% endif %}
+<div class="list-group">
+    {% for e in page.items %}
+    <div class="list-group-item py-3">
+        <div class="d-flex gap-2 flex-wrap mb-1 small text-secondary">
+            <span>{{ e.created_at|local_time }}</span>
+            {% if tree %}<span>· {{ e.user.username }}</span><span>· {{ kinds[e.kind] }}</span>{% endif %}
+        </div>
+        {{ e.action }}
+        {% if tree and e.person and e.person.tree_id == tree.id %}
+        · <a href="{{ url_for('person.person_history', person_id=e.person.id) }}">{{ e.person.full_name }}</a>
+        {% endif %}
+    </div>
+    {% else %}<div class="list-group-item">Записей пока нет.</div>{% endfor %}
+</div>
+<nav class="mt-3 d-flex gap-3">
+{% for n,label in [(page.prev_num, '← Новее'), (page.next_num, 'Ранее →')] if n %}
+<a href="{{ url_for('activity.index', page=n, actor=actor, kind=kind) if tree else url_for('activity.logins', page=n) }}">{{ label }}</a>
+{% endfor %}
+</nav>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+    <h1>Запросы на слияние</h1>
+    <a href="{{ url_for('main.find_duplicates') }}" class="btn btn-outline-primary">Найти дубликаты</a>
+</div>
+<p>После подтверждения в обеих карточках заполнятся только пустые поля даты и города рождения. Дальнейшие изменения, родственники, фото и заметки останутся в каждом дереве отдельно.</p>
+{% set labels = {'pending':'Ожидает решения', 'accepted':'Принят', 'rejected':'Отклонён', 'cancelled':'Отменён'} %}
+{% for received, heading, items in [(true, 'Входящие', incoming), (false, 'Исходящие', outgoing)] %}
+    <h2 class="mt-4">{{ heading }}</h2>
+    {% for item in items %}
+        {% set own = item.target_person if received else item.source_person %}
+        {% set other = item.source_person if received else item.target_person %}
+        <article class="card card-body mb-3">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <strong>{{ 'От' if received else 'Кому' }} · {{ item.requester.username if received else other.tree.owner.username }}</strong>
+                <span>{{ item.created_at.strftime('%d.%m.%Y') }} · {{ labels.get(item.status, 'Недоступен') }}</span>
+            </div>
+            <div class="row g-2 mt-1">
+                <div class="col-sm">
+                    <small class="text-secondary">Ваша карточка</small><br>
+                    <a href="{{ url_for('person.person_detail', person_id=own.id) }}">{{ own.full_name }}</a><br>
+                    {{ own.date_input('birth') or 'Дата неизвестна' }} · {{ own.birth_city or 'Город не указан' }}
+                </div>
+                <div class="col-sm">
+                    <small class="text-secondary">Совпадение</small><br>
+                    {{ other.full_name }}<br>
+                    {% if received and item.status == 'pending' %}
+                        {{ other.date_input('birth') or 'Дата неизвестна' }} · {{ other.birth_city or 'Город не указан' }}
+                    {% else %}
+                        {{ other.birth_year or 'Год неизвестен' }}
+                    {% endif %}
+                </div>
+            </div>
+            {% if item.status == 'pending' %}
+            <div class="d-flex gap-2 mt-3">
+                {% for action, text, style in ([('accept','Принять','success'), ('reject','Отклонить','outline-danger')] if received else [('cancel','Отозвать запрос','outline-secondary')]) %}
+                    <form method="post" action="{{ url_for('person.handle_merge_request', request_id=item.id, action=action) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-{{ style }}">{{ text }}</button>
+                    </form>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </article>
+    {% else %}
+        <p class="text-secondary">{{ 'Нет входящих запросов.' if received else 'Нет исходящих запросов.' }}</p>
+    {% endfor %}
+{% endfor %}
+<a href="{{ url_for('main.tree_detail') }}">Вернуться к дереву</a>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="family-cover mb-3">
+    <div class="cover-intro">
+        <p>Здравствуйте, {{ current_user.name or current_user.username }}!</p>
+        <h1>{{ tree.name }}</h1>
+        <p class="cover-meta">{{ today.strftime('%d.%m.%Y') }} · {{ 'Владелец' if role == 'owner' else role_names[role] }}</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-light" href="{{ url_for('main.tree_detail') }}">Открыть дерево →</a>
+            <a class="btn btn-outline-light" href="{{ url_for('main.tree_detail', view='tree', _anchor='graph-panel') }}">Граф</a>
+        </div>
+    </div>
+    {% if cover %}
+    <a class="cover-picture" href="{{ url_for('gallery.detail', photo_id=cover.id) }}">
+        <img src="{{ url_for('gallery.preview', photo_id=cover.id) }}" alt="" onerror="this.parentElement.hidden = true">
+        <span>{{ cover.info.caption if cover.info and cover.info.caption else 'Снимок дня' }} →</span>
+    </a>
+    {% endif %}
+</section>
+<form action="{{ url_for('search.index') }}" class="d-flex gap-2 mb-3" role="search">
+    <input class="form-control" type="search" aria-label="Поиск по сайту" name="q" placeholder="Поиск по сайту" maxlength="160" required>
+    <button class="btn btn-primary flex-shrink-0">Найти</button>
+</form>
+<div class="row g-3">
+    <div class="col-12">
+        <a class="family-metrics card card-body" href="{{ url_for('heritage.statistics') }}">
+            {% for label, value in metrics.items() %}
+            <div><strong>{{ value }}</strong><span>{{ label }}</span></div>
+            {% endfor %}
+        </a>
+    </div>
+    <div class="col-lg-7">
+        {% if history %}
+        <section class="card card-body mb-3">
+            <h2>В этот день в истории семьи</h2>
+            <div class="chronicle">
+                {% for year, label, link in history %}
+                <div class="py-1"><strong>{{ year }}</strong> · <a href="{{ link }}">{{ label }}</a></div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        <section class="card card-body mb-3">
+            <h2>Семейные новости</h2>
+            {% for post in posts %}
+            <article class="py-3 border-top text-break">
+                <small class="text-secondary">{{ post.created_at.strftime('%d.%m.%Y') }} · {{ post.author.username }}</small>
+                <h3 class="fs-5 mt-1"><a href="{{ url_for('hub.news', _anchor='post-' ~ post.id) }}">{{ post.title }}</a></h3>
+                <div class="discussion-text">{{ post.body|truncate(260) }}</div>
+            </article>
+            {% else %}<p class="text-secondary">Здесь появятся объявления и истории вашей семьи.</p>{% endfor %}
+            <a class="mt-auto" href="{{ url_for('hub.news') }}">{{ 'Написать новость' if full_access else 'Все новости' }} →</a>
+        </section>
+        {% if changes %}
+        <section class="card card-body">
+            <h2>Обновлённые карточки</h2>
+            {% for p, stamp in changes %}
+            <div class="d-flex flex-wrap gap-2 justify-content-between py-2 border-top">
+                <a href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>
+                <small class="text-secondary">{{ stamp|local_time }}</small>
+            </div>
+            {% endfor %}
+        </section>
+        {% endif %}
+    </div>
+    <div class="col-lg-5">
+        {% if favorites %}
+        <section class="card card-body mb-3">
+            <h2>★ Избранные родственники</h2>
+            {% for p in favorites %}<a class="py-1" href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>{% endfor %}
+            <a class="mt-2" href="{{ url_for('library.favorites') }}">Всё избранное →</a>
+        </section>
+        {% endif %}
+        <section class="card card-body mb-3">
+            <h2>Ближайшие 30 дней</h2>
+            {% for day, label, p, spouse, original in events %}
+            <div class="border-top py-2"><strong>{{ 'Сегодня' if day == today else day.strftime('%d.%m') }}</strong> · {{ label }}
+                {% if label == 'День рождения' and day.year > original.year %}
+                {% set age = day.year - original.year %}
+                <small>· {{ age }} {{ 'лет' if 11 <= age % 100 <= 14 else 'год' if age % 10 == 1 else 'года' if age % 10 in (2,3,4) else 'лет' }}</small>
+                {% endif %}<br>
+                <a href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>
+                {% if spouse %} и <a href="{{ url_for('person.person_detail', person_id=spouse.id) }}">{{ spouse.full_name }}</a>{% endif %}
+                {% if day == today and label == 'День рождения' and may_add %}
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('person.person_detail', person_id=p.id, greet=1, _anchor='comment') }}">Поздравить</a>
+                {% endif %}
+            </div>
+            {% else %}<p class="text-secondary">В календаре пока нет событий на эти дни.</p>{% endfor %}
+            <a href="{{ url_for('main.calendar_page') }}">Открыть календарь →</a>
+        </section>
+        <section class="card card-body">
+            <h2>Новые карточки</h2>
+            {% for p in recent %}<a class="py-1" href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>
+            {% else %}<p>В этом дереве пока нет карточек.</p>{% endfor %}
+            {% if may_add %}<a class="mt-2" href="{{ url_for('person.add_person') }}">＋ Добавить персону</a>{% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

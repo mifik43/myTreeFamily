@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+    <h1>Почта</h1>
+    <a href="{{ url_for('auth.profile') }}">Настроить уведомления</a>
+</div>
+{% if config.MAIL_SUPPRESS_SEND %}
+<div class="alert alert-warning">Отправка отключена. Доступен предпросмотр. Для отправки настройте SMTP и включите почту в конфигурации.</div>
+{% endif %}
+<div class="row g-4">
+<div class="col-lg-8">
+    <form method="post" class="card card-body p-lg-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="tree_context" value="{{ tree.id if tree else 0 }}">
+        {% if preview %}
+        <h2>Проверьте письмо</h2>
+        <p>Получателей · {{ chosen|length }} · {% if audience == 'site' %}Весь сайт{% elif audience == 'tree' %}Дерево «{{ tree.name }}»{% else %}{{ chosen[0].username }}{% endif %}</p>
+        <input type="hidden" name="preview" value="{{ preview }}">
+        <input type="hidden" name="audience" value="{{ audience }}">
+        <input type="hidden" name="subject" value="{{ subject }}">
+        <textarea name="body" hidden>{{ body }}</textarea>
+        <div class="border rounded p-3 mb-3">
+            <h3>{{ subject }}</h3>
+            <p class="text-secondary">{{ 'Администрация сайта' if audience == 'site' else current_user.username ~ ' · ' ~ tree.name }}</p>
+            <p class="discussion-text">{{ body }}</p>
+            <small class="text-secondary">Внизу письма будет ссылка для управления подпиской.</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button name="action" value="edit" class="btn btn-outline-secondary">Изменить</button>
+            <button name="action" value="send" class="btn btn-primary" {% if config.MAIL_SUPPRESS_SEND %}disabled{% endif %}>Отправить · {{ chosen|length }}</button>
+        </div>
+        {% else %}
+        <h2>Новое сообщение</h2>
+        <label class="form-label mt-2" for="audience">Кому</label>
+        <select class="form-select mb-3" name="audience" id="audience" required>
+            {% if owner %}
+            <option value="tree" {% if audience == 'tree' %}selected{% endif %}>Участники дерева «{{ tree.name }}» · {{ members|length }}</option>
+            {% for member in members %}<option value="{{ member.id }}" {% if audience == member.id|string %}selected{% endif %}>{{ member.username }}</option>{% endfor %}
+            {% endif %}
+            {% if mail_admin %}<option value="site" {% if audience == 'site' %}selected{% endif %}>Все подписчики сайта · {{ site_count }}</option>{% endif %}
+        </select>
+        <label class="form-label" for="subject">Тема</label>
+        <input class="form-control mb-3" name="subject" id="subject" value="{{ subject }}" required maxlength="150">
+        <label class="form-label" for="body">Текст</label>
+        <textarea class="form-control mb-3" id="body" name="body" rows="8" maxlength="5000" required>{{ body }}</textarea>
+        <button class="btn btn-primary align-self-start" name="action" value="preview">Предпросмотр</button>
+        {% endif %}
+    </form>
+</div>
+<aside class="col-lg-4">
+    <p>Каждый получит отдельное письмо. В список входят участники с подтверждённой почтой и включённой подпиской, кроме отправителя.</p>
+    <h2>Последние отправки</h2>
+    {% for item in history %}
+    <div class="border-top py-2">
+        <strong>{{ item.subject }}</strong><br>
+        <small>{{ item.created_at.strftime('%d.%m.%Y %H:%M') }} UTC · {{ 'Обрабатывается' if item.accepted is none else 'Принято сервером ' ~ item.accepted ~ ' из ' ~ item.total }}</small>
+    </div>
+    {% else %}<p class="text-secondary">Отправок пока нет.</p>{% endfor %}
+</aside>
+</div>
+{% endblock %}

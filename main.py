@@ -1,14 +1,22 @@
 import io
-import secrets
-from datetime import datetime
+import math
+from privacy import visible_note
+from hub import dashboard
+from quality import completeness, problems
+from datetime import date
+from family_tools import MONTHS, family_events, kinship, marriages_for
+from family_graph import graph_data
+from gedcom import dump_tree, load_tree
 from flask import (Blueprint, render_template, redirect, url_for, request,
                    abort, session, flash, send_file)
+from activity import log_event
 from flask_login import login_required, current_user
-from models import (db, Tree, Person, Marriage, SiblingLink,
-                    Invite, TreePermission)
-from helpers import get_active_tree, get_active_persons, geocode
-from utils import parse_date, apply_filters
-from extensions import csrf
+from models import db, GraphPosition, Person, Marriage, MergeRequest
+from access import generate_invite
+from occasions import local_day
+from helpers import available_permissions, get_active_tree, get_active_persons
+from utils import apply_filters
+from merges import duplicate_pairs, related_requests
 import openpyxl
 
 main_bp = Blueprint('main', __name__)
@@ -18,26 +26,11 @@ main_bp = Blueprint('main', __name__)
 # ----------------------------------------------------------------------
 def masculine_surname(s):
     """Приводит женскую фамилию к мужской форме."""
-    if s.endswith(('а', 'я')):
+    if s.endswith(('ова', 'ева', 'ёва', 'ина', 'ына')):
         return s[:-1]
+    if s.endswith(('ская', 'цкая')):
+        return s[:-2] + 'ий'
     return s
-
-
-def parse_gedcom_date(date_str):
-    """Разбирает дату из GEDCOM‑строки."""
-    if not date_str:
-        return None, None, None, None
-    date_str = date_str.strip()
-    for fmt in ('%d %b %Y', '%d %B %Y', '%Y', '%d.%m.%Y'):
-        try:
-            dt = datetime.strptime(date_str, fmt)
-            return dt.year, dt.month, dt.day, None
-        except ValueError:
-            continue
-    if date_str.isdigit():
-        year = int(date_str)
-        return year, None, None, None
-    return None, None, None, date_str   # неопознанный формат → notes
 
 
 # ----------------------------------------------------------------------
@@ -46,8 +39,18 @@ def parse_gedcom_date(date_str):
 @main_bp.route('/')
 def index():
     if current_user.is_authenticated:
-        return redirect(url_for('main.tree_detail'))
+        return dashboard()
     return redirect(url_for('auth.login'))
+
+
+@main_bp.post('/tree/switch')
+@login_required
+def switch_tree():
+    tree_id = request.form.get('tree_id', type=int)
+    if not any(p.tree_id == tree_id for p in available_permissions()):
+        abort(403)
+    session['active_tree_id'] = tree_id
+    return redirect(url_for('main.tree_detail'))
 
 
 @main_bp.route('/tree')
@@ -82,8 +85,13 @@ def tree_detail():
     persons = apply_filters(persons, search_query, ye, birth_year_from, birth_year_to,
                             birth_city_search, extra_info_search)
 
+    filters = {k: v for k, v in request.args.items() if v and k in (
+        'surname', 'search', 'ye', 'birth_year_from', 'birth_year_to',
+        'birth_city_search', 'extra_info_search'
+    )}
     common_params = dict(
-        tree=tree, persons=persons, surnames=surnames,
+        filters=filters, total=len(all_persons),
+        tree=tree, persons=persons, surnames=surnames, all_persons=all_persons,
         current_surname=surname_filter,
         search_query=search_query, ye=ye,
         birth_year_from=birth_year_from, birth_year_to=birth_year_to,
@@ -92,59 +100,21 @@ def tree_detail():
     )
 
     if view == 'tree':
-        nodes, edges = [], []
-        valid_ids = {p.id for p in persons}
-        for p in persons:
-            nodes.append({
-                'id': p.id, 'label': p.full_name, 'full_name': p.full_name,
-                'birth_date': p.birth_display, 'death_date': p.death_display,
-                'city': p.birth_city or '', 'gender': p.gender, 'surname': p.surname
-            })
-            if p.father_id and p.father_id in valid_ids:
-                edges.append({'from': p.father_id, 'to': p.id, 'arrows': 'to', 'label': 'отец'})
-            if p.mother_id and p.mother_id in valid_ids:
-                edges.append({'from': p.mother_id, 'to': p.id, 'arrows': 'to', 'label': 'мать'})
+        common_params.update(graph_data(tree, persons, current_user.id, request.args))
+        return render_template('tree_detail.html', view='tree', **common_params)
 
-        marriages = Marriage.query.join(Person, Person.id == Marriage.husband_id)\
-                                 .filter(Person.tree_id == tree.id).all()
-        for m in marriages:
-            if m.husband_id in valid_ids and m.wife_id in valid_ids:
-                date_label = ''
-                if m.marriage_date:
-                    date_label = m.marriage_date.strftime('%d.%m.%Y')
-                edges.append({
-                    'from': m.husband_id, 'to': m.wife_id,
-                    'dashes': True, 'label': 'брак' + (f' ({date_label})' if date_label else ''),
-                    'color': {'color': 'red'}
-                })
-
-        sibling_links = SiblingLink.query.filter_by(tree_id=tree.id).all()
-        for link in sibling_links:
-            if link.person1_id in valid_ids and link.person2_id in valid_ids:
-                label = 'брат/сестра' if link.relation_type == 'sibling' else 'крестный(ая)'
-                color = 'green' if link.relation_type == 'sibling' else 'purple'
-                edges.append({
-                    'from': link.person1_id, 'to': link.person2_id,
-                    'dashes': True, 'label': label, 'color': {'color': color}
-                })
-
-        return render_template('tree_detail.html', nodes=nodes, edges=edges,
-                               view='tree', **common_params)
-
-    if view == 'list':
-        root_persons = tree.root_persons()
-        if surname_filter and surname_filter != 'Все':
-            root_persons = [r for r in root_persons if masculine_surname(r.surname) == surname_filter]
-        return render_template('tree_detail.html', view='list',
-                               root_persons=root_persons, **common_params)
-
-    if view == 'tree_view':
-        root_persons = tree.root_persons()
-        if surname_filter and surname_filter != 'Все':
-            root_persons = [r for r in root_persons if masculine_surname(r.surname) == surname_filter]
-        person_map = {p.id: p for p in Person.query.filter_by(tree_id=tree.id).all()}
-        return render_template('tree_detail.html', view='tree_view',
-                               root_persons=root_persons, person_map=person_map, **common_params)
+    if view in ('list', 'tree_view'):
+        # Строим дерево из результатов фильтра, не загружая детей по одному.
+        children = {p.id: [] for p in persons}
+        roots = []
+        for person in persons:
+            parent_ids = {person.father_id, person.mother_id} & children.keys()
+            if not parent_ids:
+                roots.append(person)
+            for parent_id in parent_ids:
+                children[parent_id].append(person)
+        return render_template('tree_detail.html', view=view, root_persons=roots,
+                               children=children, **common_params)
 
     # таблица по умолчанию
     return render_template('tree_detail.html', view='table', **common_params)
@@ -157,7 +127,7 @@ def tree_data():
     if not tree:
         return {'error': 'no active tree'}, 403
 
-    page = request.args.get('page', 1, type=int)
+    page = max(1, request.args.get('page', 1, type=int))
     per_page = 50
     surname_filter = request.args.get('surname', '').strip()
     search_query = request.args.get('search', '').strip()
@@ -192,23 +162,7 @@ def tree_data():
     return data
 
 
-@main_bp.route('/invite/generate')
-@login_required
-def generate_invite():
-    tree = get_active_tree()
-    if not tree:
-        flash('Дерево не найдено', 'danger')
-        return redirect(url_for('main.tree_detail'))
-    if tree.user_id != current_user.id:
-        flash('Только владелец может приглашать', 'danger')
-        return redirect(url_for('main.tree_detail'))
-    token = secrets.token_urlsafe(16)
-    invite = Invite(token=token, tree_id=tree.id, role='editor')
-    db.session.add(invite)
-    db.session.commit()
-    invite_link = url_for('auth.register', invite=token, _external=True)
-    flash(f'Ссылка для приглашения: {invite_link}', 'success')
-    return redirect(url_for('main.tree_detail'))
+main_bp.add_url_rule('/invite/generate', view_func=login_required(generate_invite), methods=['POST'])
 
 
 # ----------------------------------------------------------------------
@@ -222,18 +176,17 @@ def find_duplicates():
         flash('Нет активного дерева', 'danger')
         return redirect(url_for('main.tree_detail'))
 
-    persons = get_active_persons(tree_id=tree.id).all()
-    groups = {}
-    for p in persons:
-        key = (
-            p.name.strip().lower(),
-            p.patronymic.strip().lower() if p.patronymic else None,
-            p.birth_year
-        )
-        groups.setdefault(key, []).append(p)
-
-    duplicates = [group for group in groups.values() if len(group) > 1]
-    return render_template('duplicates.html', tree=tree, duplicates=duplicates)
+    if tree.user_id != current_user.id:
+        abort(403)
+    local, external = duplicate_pairs(tree, include_other_trees=True)
+    ids = {source.id for source, _ in external}
+    states = {}
+    if ids:
+        for item in related_requests(ids).filter(MergeRequest.status.in_(['pending', 'accepted'])):
+            states[item.source_person_id, item.target_person_id] = item.status
+            states[item.target_person_id, item.source_person_id] = item.status
+    return render_template('duplicates.html', tree=tree, local=local,
+                           external=external, states=states)
 
 
 # ----------------------------------------------------------------------
@@ -258,91 +211,22 @@ def trash():
 # ----------------------------------------------------------------------
 @main_bp.route('/tree/export/gedcom')
 @login_required
-@csrf.exempt
 def export_gedcom():
     tree = get_active_tree()
     if not tree:
         flash('Нет активного дерева', 'danger')
         return redirect(url_for('main.tree_detail'))
 
-    lines = []
-    lines.append('0 HEAD')
-    lines.append('1 SOUR FamilyTree')
-    lines.append('1 DEST GEDCOM')
-    lines.append('1 DATE ' + datetime.now().strftime('%d %b %Y'))
-    lines.append('1 CHAR UTF-8')
-    lines.append('1 SUBM @SUBM@')
-    lines.append('0 @SUBM@ SUBM')
-    lines.append('1 NAME ' + current_user.username)
-
-    persons = get_active_persons(tree_id=tree.id).all()
-    person_gedcom_ids = {}
-    for idx, person in enumerate(persons):
-        gedcom_id = f'I{idx+1}'
-        person_gedcom_ids[person.id] = gedcom_id
-
-        lines.append(f'0 @{gedcom_id}@ INDI')
-        lines.append(f'1 NAME {person.surname} {person.name} /{person.patronymic or ""}/')
-        if person.maiden_name:
-            lines.append(f'2 NICK {person.maiden_name}')
-        if person.gender:
-            lines.append(f'1 SEX {person.gender}')
-        if person.birth_date_obj:
-            lines.append('1 BIRT')
-            lines.append(f'2 DATE {person.birth_date_obj.strftime("%d %b %Y")}')
-            if person.birth_city:
-                lines.append(f'2 PLAC {person.birth_city}')
-        elif person.birth_year:
-            lines.append('1 BIRT')
-            lines.append(f'2 DATE {person.birth_year}')
-            if person.birth_city:
-                lines.append(f'2 PLAC {person.birth_city}')
-        if person.death_date_obj:
-            lines.append('1 DEAT')
-            lines.append(f'2 DATE {person.death_date_obj.strftime("%d %b %Y")}')
-            if person.birth_city:
-                lines.append(f'2 PLAC {person.birth_city}')
-        elif person.death_year:
-            lines.append('1 DEAT')
-            lines.append(f'2 DATE {person.death_year}')
-        if person.extra_info:
-            lines.append(f'1 NOTE {person.extra_info}')
-
-    # Семьи и браки
-    marriages = Marriage.query.join(Person, Person.id == Marriage.husband_id)\
-                             .filter(Person.tree_id == tree.id).all()
-    family_counter = 1
-    for marriage in marriages:
-        if marriage.husband_id in person_gedcom_ids and marriage.wife_id in person_gedcom_ids:
-            fam_id = f'F{family_counter}'
-            lines.append(f'0 @{fam_id}@ FAM')
-            lines.append(f'1 HUSB @{person_gedcom_ids[marriage.husband_id]}@')
-            lines.append(f'1 WIFE @{person_gedcom_ids[marriage.wife_id]}@')
-            if marriage.marriage_date:
-                lines.append('1 MARR')
-                lines.append(f'2 DATE {marriage.marriage_date.strftime("%d %b %Y")}')
-            children = Person.query.filter(
-                Person.father_id == marriage.husband_id,
-                Person.mother_id == marriage.wife_id,
-                Person.tree_id == tree.id
-            ).all()
-            for child in children:
-                if child.id in person_gedcom_ids:
-                    lines.append(f'1 CHIL @{person_gedcom_ids[child.id]}@')
-            family_counter += 1
-
-    lines.append('0 TRLR')
-
-    output = io.BytesIO()
-    output.write('\n'.join(lines).encode('utf-8'))
-    output.seek(0)
+    persons = get_active_persons(tree.id).order_by(Person.id).all()
+    marriages = Marriage.query.join(Person, Person.id == Marriage.husband_id).filter(
+        Person.tree_id == tree.id).all()
+    output = io.BytesIO(dump_tree(persons, marriages))
     return send_file(output, mimetype='text/plain', as_attachment=True,
                      download_name=f'tree_{tree.id}.ged')
 
 
 @main_bp.route('/tree/import/gedcom', methods=['GET', 'POST'])
 @login_required
-@csrf.exempt
 def import_gedcom():
     tree = get_active_tree()
     if not tree:
@@ -355,134 +239,16 @@ def import_gedcom():
             flash('Файл не выбран', 'danger')
             return render_template('import_gedcom.html', tree=tree)
 
-        content = file.read().decode('utf-8', errors='ignore')
-        individuals = {}
-        families = []
+        try:
+            count = load_tree(file.read().decode('utf-8-sig'), tree.id)
+            log_event(tree.id, 'people', f'Импорт GEDCOM · добавлено карточек {count}')
+            db.session.commit()
+        except ValueError:
+            db.session.rollback()
+            flash('Не удалось прочитать файл. Проверьте формат GEDCOM и кодировку UTF-8.', 'danger')
+            return render_template('import_gedcom.html', tree=tree)
 
-        lines = content.splitlines()
-        i = 0
-        current_person = None
-        current_section = None
-
-        while i < len(lines):
-            line = lines[i].strip()
-            if not line:
-                i += 1
-                continue
-            level, rest = int(line[0]), line[2:]
-
-            if level == 0 and rest.startswith('@') and 'INDI' in rest:
-                current_id = rest.split('@')[1]
-                current_person = {
-                    'id': current_id, 'surname': '', 'name': '', 'patronymic': '',
-                    'maiden': None, 'gender': None,
-                    'birth_date': None, 'birth_place': None,
-                    'death_date': None, 'death_place': None, 'note': ''
-                }
-                individuals[current_id] = current_person
-            elif level == 1 and current_person is not None:
-                tag = rest.split(' ')[0]
-                value = ' '.join(rest.split(' ')[1:]) if ' ' in rest else ''
-                if tag == 'NAME':
-                    parts = value.split('/')
-                    full_name = parts[0].strip().split()
-                    if len(full_name) >= 1:
-                        current_person['surname'] = full_name[0]
-                    if len(full_name) >= 2:
-                        current_person['name'] = full_name[1]
-                    if len(parts) > 1 and parts[1].strip():
-                        current_person['patronymic'] = parts[1].strip()
-                elif tag == 'SEX':
-                    current_person['gender'] = value
-                elif tag == 'NICK':
-                    current_person['maiden'] = value
-                elif tag == 'BIRT':
-                    current_section = 'BIRT'
-                elif tag == 'DEAT':
-                    current_section = 'DEAT'
-                elif tag == 'DATE' and current_section:
-                    if current_section == 'BIRT':
-                        current_person['birth_date'] = value
-                    elif current_section == 'DEAT':
-                        current_person['death_date'] = value
-                elif tag == 'PLAC' and current_section:
-                    if current_section == 'BIRT':
-                        current_person['birth_place'] = value
-                    elif current_section == 'DEAT':
-                        current_person['death_place'] = value
-                elif tag == 'NOTE':
-                    current_person['note'] = value
-            elif level == 0 and rest.startswith('@') and 'FAM' in rest:
-                fam_id = rest.split('@')[1]
-                fam = {'id': fam_id, 'husb': None, 'wife': None, 'children': []}
-                j = i + 1
-                while j < len(lines):
-                    l2 = lines[j].strip()
-                    if not l2:
-                        j += 1
-                        continue
-                    lev2 = int(l2[0])
-                    if lev2 == 0 and j > i:
-                        break
-                    rest2 = l2[2:]
-                    tag2 = rest2.split(' ')[0]
-                    value2 = ' '.join(rest2.split(' ')[1:]) if ' ' in rest2 else ''
-                    if tag2 == 'HUSB':
-                        fam['husb'] = value2.replace('@', '')
-                    elif tag2 == 'WIFE':
-                        fam['wife'] = value2.replace('@', '')
-                    elif tag2 == 'CHIL':
-                        fam['children'].append(value2.replace('@', ''))
-                    j += 1
-                families.append(fam)
-                i = j
-                continue
-            i += 1
-
-        # Создаём персоны
-        id_map = {}
-        for gedcom_id, data in individuals.items():
-            birth_year, birth_month, birth_day, birth_notes = parse_gedcom_date(data.get('birth_date'))
-            death_year, death_month, death_day, death_notes = parse_gedcom_date(data.get('death_date'))
-
-            person = Person(
-                tree_id=tree.id,
-                surname=data['surname'] or 'Неизвестно',
-                name=data['name'] or 'Имя',
-                patronymic=data['patronymic'] or None,
-                maiden_name=data['maiden'],
-                gender=data['gender'] if data['gender'] in ('M','F') else 'M',
-                birth_year=birth_year, birth_month=birth_month, birth_day=birth_day,
-                birth_notes=birth_notes or None,
-                death_year=death_year, death_month=death_month, death_day=death_day,
-                death_notes=death_notes or None,
-                birth_city=data['birth_place'] or None,
-                extra_info=data['note'] if data['note'] else None
-            )
-            db.session.add(person)
-            db.session.flush()
-            id_map[gedcom_id] = person.id
-
-        db.session.commit()
-
-        # Семьи и браки
-        for fam in families:
-            husb_id = id_map.get(fam['husb'])
-            wife_id = id_map.get(fam['wife'])
-            if husb_id and wife_id:
-                marriage = Marriage(husband_id=husb_id, wife_id=wife_id)
-                db.session.add(marriage)
-                db.session.flush()
-                for child_gedcom in fam['children']:
-                    child_id = id_map.get(child_gedcom)
-                    if child_id:
-                        child = db.session.get(Person, child_id)
-                        if child:
-                            child.father_id = husb_id
-                            child.mother_id = wife_id
-        db.session.commit()
-
-        flash('Импорт завершён успешно', 'success')
+        flash(f'Импорт завершён. Добавлено персон — {count}.', 'success')
         return redirect(url_for('main.tree_detail'))
 
     return render_template('import_gedcom.html', tree=tree)
@@ -493,7 +259,6 @@ def import_gedcom():
 # ----------------------------------------------------------------------
 @main_bp.route('/tree/export/excel')
 @login_required
-@csrf.exempt
 def export_excel():
     tree = get_active_tree()
     if not tree:
@@ -518,8 +283,13 @@ def export_excel():
             p.birth_display,
             p.death_display,
             p.birth_city or '',
-            p.extra_info or ''
+            visible_note(p) or ''
         ])
+    # Строки анкеты и карточки должны оставаться текстом в Excel.
+    for row in ws.iter_rows(min_row=2):
+        for cell in row:
+            if cell.data_type == 'f':
+                cell.data_type = 's'
 
     output = io.BytesIO()
     wb.save(output)
@@ -534,53 +304,114 @@ def export_excel():
 # ----------------------------------------------------------------------
 @main_bp.route('/tree/map')
 @login_required
-@csrf.exempt
 def tree_map():
+    from journeys import map_page
+    return map_page(*active_people())
+
+
+def active_people():
     tree = get_active_tree()
     if not tree:
-        flash('Нет активного дерева', 'danger')
-        return redirect(url_for('main.tree_detail'))
+        abort(403)
+    people = get_active_persons(tree.id).order_by(Person.surname, Person.name, Person.id)
+    return tree, {p.id: p for p in people}
 
-    persons = get_active_persons(tree_id=tree.id).all()
 
-    points = []
-    migrations = []
+@main_bp.get('/tree/kinship')
+@login_required
+def kinship_page():
+    tree, people = active_people()
+    first = request.args.get('first', type=int)
+    second = request.args.get('second', type=int)
+    if ('first' in request.args and first not in people) or ('second' in request.args and second not in people):
+        abort(404)
+    result = kinship(people, first, second, tree.id) if first and second else None
+    return render_template('kinship.html', tree=tree, people=people, first=first, second=second, result=result)
 
-    for p in persons:
-        city = p.birth_city
-        if city:
-            lat, lon = geocode(city)
-            if lat and lon:
-                points.append({
-                    'name': p.full_name,
-                    'city': city,
-                    'lat': lat,
-                    'lon': lon,
-                    'person_id': p.id,
-                    'birth_year': p.birth_year,
-                    'gender': p.gender
-                })
 
-        # Миграция: от родителя к ребёнку (только если оба имеют разные города)
-        if p.father and p.father.birth_city and p.birth_city and p.father.birth_city != p.birth_city:
-            flat, flon = geocode(p.father.birth_city)
-            clat, clon = geocode(p.birth_city)
-            if flat and flon and clat and clon:
-                migrations.append({
-                    'from_name': p.father.full_name,
-                    'to_name': p.full_name,
-                    'from_lat': flat, 'from_lon': flon,
-                    'to_lat': clat, 'to_lon': clon
-                })
-        if p.mother and p.mother.birth_city and p.birth_city and p.mother.birth_city != p.birth_city:
-            mlat, mlon = geocode(p.mother.birth_city)
-            clat, clon = geocode(p.birth_city)
-            if mlat and mlon and clat and clon:
-                migrations.append({
-                    'from_name': p.mother.full_name,
-                    'to_name': p.full_name,
-                    'from_lat': mlat, 'from_lon': mlon,
-                    'to_lat': clat, 'to_lon': clon
-                })
+@main_bp.get('/tree/calendar')
+@login_required
+def calendar_page():
+    tree, people = active_people()
+    today = local_day()
+    year = request.args.get('year', today.year, type=int)
+    month = request.args.get('month', 0, type=int)
+    if not 1 <= year <= 9999 or not 0 <= month <= 12:
+        abort(400)
+    events = family_events(people, marriages_for(people), year)
+    if month:
+        events = [event for event in events if event[0].month == month]
+    return render_template('calendar.html', tree=tree, year=year, month=month,
+                           today=today, months=MONTHS, events=events)
 
-    return render_template('map.html', tree=tree, points=points, migrations=migrations)
+
+@main_bp.get('/tree/export/pdf')
+@login_required
+def export_pdf():
+    from tree_pdf import report
+    tree, people = active_people()
+    start = request.args.get('start', type=int)
+    if 'start' in request.args and start not in people:
+        abort(404)
+    output = report(tree, people, marriages_for(people), start)
+    response = send_file(output, mimetype='application/pdf', as_attachment=True,
+                         download_name=f'tree_{tree.id}' + (f'_branch_{start}' if start else '') + '.pdf')
+    response.cache_control.no_store = True
+    return response
+
+
+@main_bp.get('/tree/export/backup')
+@login_required
+def export_backup():
+    from access import owned_tree
+    from backups import tree_archive
+    tree = owned_tree()
+    people = {p.id: p for p in get_active_persons(tree.id)}
+    archive = tree_archive(tree, people)
+    response = send_file(archive, mimetype='application/zip', as_attachment=True,
+                         download_name=f'tree_{tree.id}_{date.today()}.zip')
+    response.cache_control.no_store = True
+    return response
+
+
+@main_bp.get('/tree/check')
+@login_required
+def check_tree():
+    tree, people = active_people()
+    scores = completeness(people)
+    ranked = sorted(people.values(), key=lambda p: scores[p.id]['percent'])
+    return render_template('quality.html', tree=tree, scores=scores, ranked=ranked,
+                           issues=problems(people, marriages_for(people), local_day()))
+
+
+@main_bp.post('/tree/positions')
+@login_required
+def save_positions():
+    tree = get_active_tree()
+    payload = request.get_json()
+    if not isinstance(payload, dict) or payload.get('tree') != tree.id:
+        abort(409)
+    own = GraphPosition.query.filter_by(tree_id=tree.id, user_id=current_user.id)
+    if payload.get('reset') is True:
+        own.delete()
+    else:
+        changes = payload.get('positions')
+        if not isinstance(changes, list) or not changes:
+            abort(400)
+        ids = set(db.session.scalars(db.select(Person.id).where(Person.tree_id == tree.id,
+                                                                Person.deleted_at.is_(None))))
+        existing = {row.person_id: row for row in own}
+        for change in changes:
+            if not isinstance(change, dict):
+                abort(400)
+            pid, x, y = (change.get(k) for k in ('id', 'x', 'y'))
+            if type(pid) is not int or pid not in ids:
+                abort(404)
+            if not all(type(v) in (float, int) and abs(v) <= 10000000 and math.isfinite(v) for v in (x, y)):
+                abort(400)
+            if pid not in existing:
+                existing[pid] = GraphPosition(user_id=current_user.id, tree_id=tree.id, person_id=pid)
+                db.session.add(existing[pid])
+            existing[pid].x, existing[pid].y = x, y
+    db.session.commit()
+    return {'saved': True}

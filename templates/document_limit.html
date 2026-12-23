@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Слишком большой файл</h1>
+<p>Выберите файл размером до {{ (config.AUDIO_LIMIT if audio else config.DOCUMENT_LIMIT)|filesizeformat(true) }}.</p>
+<a href="{{ url_for('memories.index' if audio else 'gallery.index' if gallery else 'documents.edit') }}">Вернуться к загрузке</a>
+{% endblock %}

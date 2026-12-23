@@ -1,12 +1,34 @@
+import re
 import secrets
-from flask import Blueprint, render_template, redirect, url_for, request, flash, session
+from flask_wtf.csrf import generate_csrf
+from datetime import timedelta
+from flask import current_app, Blueprint, render_template, redirect, url_for, request, flash, session
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask_mail import Message
-from models import db, User, Tree, TreePermission, Person, Invite
-from app import mail   # или from your_app import mail
+from mailing import confirmation, deliver, notify_join, public_url, valid_email
+from sqlalchemy.exc import IntegrityError
+from models import (db, User, Tree, TreePermission, Person, Invite, MergeRequest,
+                    AuditLog, Comment, MailSettings, utc_now)
+from activity import log_event
+from access import consume_invite
+from accounts import account_for
+from occasions import PREFERENCES, profile_options
+from helpers import ROLE_NAMES, available_permissions
 
 auth_bp = Blueprint('auth', __name__)
+
+
+def reserve_legacy_ids(user):
+    """SQLite может повторно выдать ID, на который ещё ссылаются старые данные."""
+    if db.engine.dialect.name != 'sqlite':
+        return
+    columns = (Tree.user_id, TreePermission.user_id, MergeRequest.requester_id, AuditLog.user_id, Comment.user_id)
+    refs = db.union_all(*(db.select(db.func.max(col).label('uid')) for col in columns)).subquery()
+    max_ref = db.session.scalar(db.select(db.func.max(refs.c.uid))) or 0
+    max_id = db.session.scalar(db.select(db.func.max(User.id))) or 0
+    if max_ref > max_id:
+        user.id = max_ref + 1
+
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
@@ -14,9 +36,10 @@ def register():
     invite = None
     if invite_token:
         invite = Invite.query.filter_by(token=invite_token).first()
-        if not invite:
-            flash('Неверная ссылка приглашения', 'danger')
-            invite_token = None
+        if not invite or invite.role not in ROLE_NAMES:
+            return render_template('invite.html', invite=None), 410
+        if current_user.is_authenticated:
+            return redirect(url_for('access.accept_invite', token=invite_token))
 
     if request.method == 'POST':
         username = request.form['username'].strip()
@@ -27,14 +50,18 @@ def register():
         gender = request.form.get('gender', 'M')
         maiden_name = request.form.get('maiden_name', '').strip() or None
 
-        if not email:
-            flash('Email обязателен', 'danger')
+        patronymic = request.form.get('patronymic', '').strip() or None
+        if not username or not password or gender not in ('M', 'F'):
+            flash('Проверьте логин, пароль и пол.', 'danger')
+            return render_template('register.html', invite_token=invite_token)
+        if not valid_email(email):
+            flash('Укажите корректный адрес почты', 'danger')
             return render_template('register.html', invite_token=invite_token)
 
         if User.query.filter_by(username=username).first():
             flash('Пользователь с таким именем уже существует', 'danger')
             return render_template('register.html', invite_token=invite_token)
-        if User.query.filter_by(email=email).first():
+        if User.query.filter(db.func.lower(User.email) == email.lower()).first():
             flash('Пользователь с таким email уже существует', 'danger')
             return render_template('register.html', invite_token=invite_token)
 
@@ -43,19 +70,21 @@ def register():
             username=username,
             password_hash=generate_password_hash(password),
             email=email,
-            surname=surname, name=name, gender=gender, maiden_name=maiden_name,
+            surname=surname, name=name, gender=gender, maiden_name=maiden_name, patronymic=patronymic,
             confirmation_token=token,
             is_confirmed=False
         )
+        reserve_legacy_ids(user)
         db.session.add(user)
-        db.session.flush()
+        try:
+            db.session.flush()
+        except IntegrityError:
+            db.session.rollback()
+            flash('Не удалось создать учётную запись. Проверьте логин и почту, затем повторите попытку.', 'warning')
+            return render_template('register.html', invite_token=invite_token)
 
         if invite:
-            tree_id = invite.tree_id
-            tree_name = invite.tree.name
-            tp = TreePermission(user_id=user.id, tree_id=tree_id, role='editor')
-            db.session.add(tp)
-            db.session.delete(invite)
+            consume_invite(invite, user.id)
             db.session.commit()
         else:
             tree = Tree(name=f'Род {surname}' if surname else 'Моё дерево', user_id=user.id)
@@ -64,45 +93,48 @@ def register():
             tp = TreePermission(user_id=user.id, tree_id=tree.id, role='owner')
             db.session.add(tp)
             if surname and name:
-                person = Person(tree_id=tree.id, surname=surname, name=name, gender=gender)
+                person = Person(tree_id=tree.id, surname=surname, name=name, gender=gender,
+                                patronymic=patronymic, maiden_name=maiden_name)
                 db.session.add(person)
             db.session.commit()
 
-        # Отправляем подтверждение
-        confirm_url = url_for('auth.confirm_email', token=token, _external=True)
-        msg = Message('Подтверждение регистрации',
-                      recipients=[email])
-        msg.body = f'''Здравствуйте!
+        if current_app.config['MAIL_SUPPRESS_SEND']:
+            flash('Регистрация завершена. Отправка почты отключена. Для входа обратитесь к администратору за подтверждением.', 'info')
+            return redirect(url_for('auth.login'))
 
-Вы зарегистрировались на сайте "Семейное древо". Пожалуйста, подтвердите ваш email, перейдя по ссылке:
-{confirm_url}
-
-Если вы не регистрировались, проигнорируйте это письмо.'''
-        try:
-            mail.send(msg)
-            flash('Регистрация успешна! На ваш email отправлено письмо с инструкцией.', 'success')
-        except Exception as e:
-            flash('Письмо не отправлено, но вы можете запросить его повторно позже.', 'warning')
-            print(f'Confirmation URL: {confirm_url}')
+        if confirmation(user):
+            flash('Регистрация успешна! Проверьте почту для подтверждения адреса.', 'success')
+        else:
+            flash('Письмо не отправлено. Запросите подтверждение повторно позже.', 'warning')
 
         return redirect(url_for('auth.login'))
 
     return render_template('register.html', invite_token=invite_token,
-                           invite_tree=invite.tree.name if invite else None)
+                           invite_tree=invite.tree.name if invite else None, invite=invite)
 
 
 @auth_bp.route('/confirm/<token>')
 def confirm_email(token):
     user = User.query.filter_by(confirmation_token=token).first()
-    if not user or user.is_confirmed:
+    if not user or not user.is_active or user.is_confirmed:
         flash('Неверная или устаревшая ссылка подтверждения.', 'danger')
         return redirect(url_for('auth.login'))
 
     user.is_confirmed = True
+    account_for(user).verified_email = user.email
     user.confirmation_token = None
     db.session.commit()
+    for permission in user.tree_permissions:
+        if permission.tree and permission.tree.user_id != user.id and permission.role in ROLE_NAMES:
+            notify_join(permission.tree, user)
     flash('Ваш email подтверждён! Теперь вы можете войти.', 'success')
     return redirect(url_for('auth.login'))
+
+
+@auth_bp.get('/login/session')
+def login_session():
+    # Только выдача токена для текущей сессии, без передачи учётных данных.
+    return {'csrf_token': generate_csrf()}, 200, {'Cross-Origin-Resource-Policy': 'same-origin'}
 
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
@@ -111,12 +143,15 @@ def login():
         username = request.form['username'].strip()
         password = request.form['password']
         user = User.query.filter_by(username=username).first()
-        if user and check_password_hash(user.password_hash, password):
+        if user and check_password_hash(user.password_hash, password) and user.is_active:
             if not user.is_confirmed:
                 flash('Ваш email ещё не подтверждён. Проверьте почту или запросите новое подтверждение.', 'warning')
                 return render_template('login.html')
+            account_for(user).last_seen = utc_now()
+            log_event(None, 'login', 'Успешный вход', actor=user.id)
+            db.session.commit()
             login_user(user)
-            perm = next((p for p in user.tree_permissions if p.role in ('owner', 'editor')), None)
+            perm = next(iter(available_permissions()), None)
             if perm:
                 session['active_tree_id'] = perm.tree_id
             else:
@@ -127,7 +162,14 @@ def login():
                 db.session.add(tp)
                 db.session.commit()
                 session['active_tree_id'] = tree.id
-            return redirect(url_for('main.tree_detail'))
+            token = request.args.get('invite')
+            if token:
+                return redirect(url_for('access.accept_invite', token=token))
+            destination = request.args.get('next', '')
+            if destination == url_for('auth.profile') or re.fullmatch(
+                    r'/mail/event/[0-9]+/(?:members|requests|[0-9]+)', destination):
+                return redirect(destination)
+            return redirect(url_for('main.index'))
         flash('Неверное имя или пароль', 'danger')
     return render_template('login.html')
 
@@ -143,39 +185,87 @@ def logout():
 @auth_bp.route('/profile', methods=['GET', 'POST'])
 @login_required
 def profile():
+    settings = current_user.mail_settings
     if request.method == 'POST':
         email = request.form.get('email', '').strip()
-        current_user.email = email or None
+        if email and not valid_email(email):
+            flash('Проверьте адрес электронной почты.', 'warning')
+            return redirect(url_for('auth.profile'))
+        if email and User.query.filter(db.func.lower(User.email) == email.lower(), User.id != current_user.id).first():
+            flash('Этот email уже используется.', 'danger')
+            return redirect(url_for('auth.profile'))
+        if settings is None:
+            settings = MailSettings(user_id=current_user.id)
+            db.session.add(settings)
+        settings.events = 'events' in request.form
+        settings.announcements = 'announcements' in request.form
+        if request.form.get('cancel_change') or not email:
+            settings.pending_email = settings.change_token = settings.change_expires = None
+        account = account_for(current_user)
+        if 'calendar_settings' in request.form:
+            for field in PREFERENCES:
+                setattr(account, field, field in request.form)
+        if not email:
+            current_user.email = account.verified_email = account.reset_digest = None
+        if email and (email != current_user.email or request.form.get('verify')) and not request.form.get('cancel_change'):
+            token = secrets.token_urlsafe(32)
+            link = public_url('auth.change_email', token=token)
+            same = email == current_user.email
+            subject = 'Подтверждение почты' if same else 'Подтверждение нового адреса'
+            if deliver([email], subject,
+                       f'Подтвердите адрес в течение часа по ссылке\n{link}\n'
+                       'Если вы не запрашивали подтверждение, проигнорируйте письмо.'):
+                settings.pending_email = email
+                settings.change_token = token
+                settings.change_expires = utc_now() + timedelta(hours=1)
+                flash('Перейдите по ссылке в письме для подтверждения почты.' if same else
+                      'Проверьте новую почту. До подтверждения действует прежний адрес.', 'info')
+            else:
+                flash('Письмо не отправлено. Адрес не изменён.', 'warning')
         db.session.commit()
-        flash('Профиль обновлён', 'success')
-        return redirect(url_for('main.tree_detail'))
-    return render_template('profile.html', user=current_user)
+        flash('Настройки уведомлений сохранены.', 'success')
+        return redirect(url_for('auth.profile'))
+    return render_template('profile.html', user=current_user, settings=settings, **profile_options())
+
+
+@auth_bp.get('/confirm-address/<token>')
+def change_email(token):
+    settings = MailSettings.query.filter_by(change_token=token).first()
+    if not settings or not settings.user.is_active or not settings.change_expires or settings.change_expires < utc_now():
+        flash('Ссылка больше не действует.', 'warning')
+    else:
+        taken = User.query.filter(db.func.lower(User.email) == settings.pending_email.lower(),
+                                  User.id != settings.user_id).first()
+        if not taken:
+            settings.user.email = settings.pending_email
+            account = account_for(settings.user)
+            account.verified_email = settings.pending_email
+            account.reset_digest = None
+        settings.pending_email = settings.change_token = settings.change_expires = None
+        try:
+            db.session.commit()
+            flash('Этот адрес уже занят.' if taken else 'Адрес подтверждён.',
+                  'warning' if taken else 'success')
+        except IntegrityError:
+            db.session.rollback()
+            flash('Этот адрес уже занят.', 'warning')
+    return redirect(url_for('auth.profile' if current_user.is_authenticated else 'auth.login'))
 
 
 @auth_bp.route('/resend-confirmation', methods=['GET', 'POST'])
 def resend_confirmation():
     if request.method == 'POST':
+        if current_app.config['MAIL_SUPPRESS_SEND']:
+            flash('Отправка почты отключена. Обратитесь к администратору.', 'info')
+            return redirect(url_for('auth.login'))
         email = request.form.get('email', '').strip()
-        user = User.query.filter_by(email=email, is_confirmed=False).first()
-        if user:
+        user = User.query.filter(db.func.lower(User.email) == email.lower(),
+                                 User.is_confirmed.is_(False)).first()
+        if user and user.is_active and valid_email(email):
             if not user.confirmation_token:
                 user.confirmation_token = secrets.token_urlsafe(32)
                 db.session.commit()
-            confirm_url = url_for('auth.confirm_email', token=user.confirmation_token, _external=True)
-            msg = Message('Подтверждение регистрации',
-                          recipients=[email])
-            msg.body = f'''Здравствуйте!
-
-Пожалуйста, подтвердите ваш email, перейдя по ссылке:
-{confirm_url}
-
-Если вы не регистрировались, проигнорируйте это письмо.'''
-            try:
-                mail.send(msg)
-                flash('Письмо с подтверждением отправлено повторно.', 'success')
-            except Exception:
-                flash('Не удалось отправить письмо. Попробуйте позже.', 'danger')
-        else:
-            flash('Пользователь с таким email не найден или уже подтверждён.', 'danger')
+            confirmation(user)
+        flash('Если адрес ожидает подтверждения, проверьте почту. Повторное письмо можно запросить через минуту.', 'info')
         return redirect(url_for('auth.login'))
     return render_template('resend_confirmation.html')

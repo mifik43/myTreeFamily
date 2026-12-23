@@ -1,0 +1,86 @@
+{% set normal = graph_mode == 'all' %}
+{% set chain = graph_mode == 'path' %}
+<section id="graph-panel" class="card" aria-label="Интерактивный граф">
+    <div class="graph-tools">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h2 class="me-auto mb-0" id="graph-title">
+                {% if chain %}{{ persons[0].full_name }} → {{ persons[-1].full_name }} · {{ relation }}
+                {% elif not normal %}{{ 'Предки' if graph_mode == 'ancestors' else 'Потомки' }} · {{ persons[0].full_name }}
+                {% else %}Граф семьи{% endif %}
+            </h2>
+            {% if not normal or filters %}
+            <a href="{{ url_for('main.tree_detail', view='tree', _anchor='graph-panel') }}">Всё дерево</a>
+            {% endif %}
+            {% if full_access %}<button type="button" class="btn btn-sm btn-outline-primary" id="download-graph">Скачать PNG</button>{% endif %}
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="expand-graph" aria-pressed="false">На весь экран</button>
+        </div>
+        <form method="get" action="{{ url_for('main.tree_detail', _anchor='graph-panel') }}" class="graph-picker">
+            <input type="hidden" name="view" value="tree">
+            <select class="form-select form-select-sm" id="graph-person" name="focus" aria-label="Найти человека на графе" required>
+                <option value="">Выберите человека на графе</option>
+                {% for p in persons %}
+                <option value="{{ p.id }}" {% if focus == p.id %}selected{% endif %}>{{ p.full_name }} · {{ p.birth_year or '—' }} · №{{ p.id }}</option>
+                {% endfor %}
+            </select>
+            {% if mine %}<button class="btn btn-sm btn-outline-primary" type="button" id="find-me" data-id="{{ mine }}">Где я?</button>{% endif %}
+            <a id="open-person" class="btn btn-sm btn-outline-primary" hidden>Карточка</a>
+            {% if not chain %}
+            <button type="button" class="btn btn-sm btn-outline-primary" id="fold-branch" hidden>Свернуть ветвь</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="unfold-all" hidden>Развернуть всё</button>
+            {% endif %}
+            {% if mine %}<a id="kinship-me" class="btn btn-sm btn-outline-primary" hidden
+                data-url="{{ url_for('main.tree_detail', view='tree', branch='path', focus=mine, _anchor='graph-panel') }}">Кем мне приходится?</a>{% endif %}
+            <select name="depth" class="form-select form-select-sm" aria-label="Сколько поколений включить">
+                <option value="0">Все поколения</option>
+                {% for n in range(1, 6) %}<option value="{{ n }}" {% if depth == n %}selected{% endif %}>{{ n }} {{ 'поколение' if n == 1 else 'поколения' if n < 5 else 'поколений' }}</option>{% endfor %}
+            </select>
+            <div class="btn-group">
+                <button class="btn btn-sm btn-primary" name="branch" value="ancestors">Предки</button>
+                <button class="btn btn-sm btn-primary" name="branch" value="descendants">Потомки</button>
+            </div>
+        </form>
+    </div>
+    <div class="graph-stage">
+        <div id="mynetwork"></div>
+    </div>
+    <div class="graph-tools">
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <div class="graph-zoom btn-group" role="group" aria-label="Масштаб">
+                <button class="btn btn-sm" aria-label="Приблизить" id="zoom-in">＋</button>
+                <button class="btn btn-sm" aria-label="Отдалить" id="zoom-out">−</button>
+                <button class="btn btn-sm" aria-label="Показать весь граф" title="Показать весь граф" id="fit-graph">⛶</button>
+            </div>
+            <button class="btn btn-sm btn-outline-primary" id="details" aria-pressed="false">Подробнее</button>
+            <select class="form-select form-select-sm w-auto" id="graph-theme" aria-label="Оформление графа">
+                <option value="portraits">С портретами</option>
+                <option value="classic">Классика</option>
+                <option value="print">Для печати</option>
+            </select>
+            {% if not chain %}
+            <select class="form-select form-select-sm w-auto me-auto" id="connections" aria-label="Вид связей">
+                <option value="">Все связи</option>
+                <option value="parents" {% if not normal %}selected{% endif %}>Родители и дети</option>
+                <option value="marriages">Браки</option>
+                <option value="siblings">Братья и сёстры</option>
+                <option value="godparents">Крёстные</option>
+            </select>
+            {% endif %}
+            {% if normal %}
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#layout-actions" aria-expanded="false" aria-controls="layout-actions">Расположение</button>
+            <div class="collapse" id="layout-actions">
+            <button class="btn btn-sm btn-outline-secondary" id="save-positions">Закрепить все</button>
+            <button class="btn btn-sm btn-outline-secondary" id="reset-positions">Сбросить расположение</button>
+            </div>
+            {% else %}
+            <a class="small" href="{{ url_for('main.tree_detail', view='tree', focus=focus, _anchor='graph-panel') }}">Вернуться к общему графу</a>
+            {% endif %}
+        </div>
+        <div class="small text-secondary mt-2">
+            {% if normal %}Перетащите карточку, чтобы сохранить её положение. Двойной щелчок открывает карточку.
+            {% else %}Здесь можно двигать карточки. Раскладка общего графа сохранится без изменений.{% endif %}
+            <span id="branch-status" role="status"></span>
+            <strong id="layout-status" role="status"></strong>
+            <strong id="export-status" role="status"></strong>
+        </div>
+    </div>
+</section>

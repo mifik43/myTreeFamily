@@ -1,54 +1,17 @@
-const CACHE_NAME = 'family-tree-v1';
-const STATIC_ASSETS = [
-    '/',
-    '/tree',
-    '/static/manifest.json',
-    '/static/icons/icon-192x192.png',
-    '/static/icons/icon-512x512.png',
-];
+const CACHE_NAME = 'family-tree-v5';
+const assets = ['/static/manifest.json', '/static/style.css', '/static/icons/tree.svg',
+    '/static/vendor/bootstrap.min.css', '/static/vendor/bootstrap.bundle.min.js',
+    '/static/vendor/vis-network.min.js', '/static/graph.js', '/static/graph_export.js', '/static/journeys.js', '/static/memories.js'];
 
 self.addEventListener('install', event => {
-    event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => {
-            return Promise.allSettled(
-                STATIC_ASSETS.map(url =>
-                    fetch(url, { mode: 'no-cors' })
-                        .then(response => {
-                            if (response.ok || response.type === 'opaque') {
-                                return cache.put(url, response);
-                            }
-                        })
-                        .catch(err => console.warn('Не удалось закешировать', url, err))
-                )
-            );
-        })
-    );
+    event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(assets)));
 });
-
-self.addEventListener('fetch', event => {
-    if (event.request.method !== 'GET') return;
-    event.respondWith(
-        fetch(event.request)
-            .then(response => {
-                if (response && response.status === 200) {
-                    const clonedResponse = response.clone();
-                    caches.open(CACHE_NAME).then(cache => {
-                        cache.put(event.request, clonedResponse);
-                    });
-                }
-                return response;
-            })
-            .catch(() => caches.match(event.request))
-    );
-});
-
 self.addEventListener('activate', event => {
-    event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames.filter(name => name !== CACHE_NAME)
-                          .map(name => caches.delete(name))
-            );
-        })
-    );
+    event.waitUntil(caches.delete('family-tree-v4'));
+});
+self.addEventListener('fetch', event => {
+    const url = new URL(event.request.url);
+    if (event.request.method !== 'GET' || url.origin !== self.location.origin ||
+        !assets.includes(url.pathname)) return;
+    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
 });

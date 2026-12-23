@@ -2,6 +2,8 @@
 {% block content %}
 <h1>Добавить брак в дереве «{{ tree.name }}»</h1>
 <form method="POST">
+    <input type="hidden" name="tree_context" value="{{ tree.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="row">
         <div class="col-md-6 mb-3">
             <label>Муж</label>
@@ -24,7 +26,11 @@
     </div>
     <div class="mb-3">
         <label>Дата свадьбы</label>
-        <input type="text" name="marriage_date" class="form-control" placeholder="дд.мм.гггг">
+        <input type="date" name="marriage_date" class="form-control">
+    </div>
+    <div class="mb-3">
+        <label>Дата развода, если брак расторгнут</label>
+        <input type="date" name="divorce_date" class="form-control">
     </div>
     <button type="submit" class="btn btn-primary">Добавить брак</button>
     <a href="{{ url_for('main.tree_detail') }}" class="btn btn-secondary">Назад</a>

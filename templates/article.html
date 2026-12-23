@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('library.index') }}">← Энциклопедия · {{ tree.name }}</a>
+<div class="row g-4 mt-1">
+    <article class="col-lg-8">
+        <div class="card card-body p-md-4">
+            <a href="{{ url_for('library.index', topic=item.category) }}">{{ topics[item.category] }}</a>
+            <h1 class="mt-2">{{ item.title }}</h1>
+            <div class="discussion-text mb-4">{{ item.body }}</div>
+            {% if item.source %}<h2 class="fs-5">Источники</h2><p class="discussion-text">{{ item.source }}</p>{% endif %}
+            <small class="border-top pt-3 text-secondary">Последняя правка · {{ item.updated_at|local_time }} · {{ item.editor.username }}</small>
+        </div>
+    </article>
+    <aside class="col-lg-4">
+        {% if people %}
+        <section class="card card-body mb-3">
+            <h2>Упомянутые родные</h2>
+            {% for p in people %}<a class="py-1" href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}{% if p.birth_year %} · {{ p.birth_year }}{% endif %}</a>{% endfor %}
+        </section>
+        {% endif %}
+        {% if full_access %}
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-primary" href="{{ url_for('library.edit', article_id=item.id) }}">Изменить</a>
+            <form method="post" action="{{ url_for('library.delete', article_id=item.id) }}" onsubmit="return confirm('Удалить статью без возможности восстановления?')">
+                {{ context(tree) }}<button class="btn btn-outline-danger">Удалить статью</button>
+            </form>
+        </div>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

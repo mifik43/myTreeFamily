@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('heritage.timeline') }}">← Летопись · {{ tree.name }}</a>
+<h1 class="mt-3">{{ 'Изменить историю' if story.id else 'Новая семейная история' }}</h1>
+<form class="card card-body" method="post">
+    {{ context(tree) }}
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <label class="d-block mb-3">Заголовок<input class="form-control" name="title" value="{{ request.form.get('title', story.title or '') }}" maxlength="200" required></label>
+            <div class="row g-2 mb-3">
+                <label class="col-md-6">Когда<input class="form-control" name="date" value="{{ when }}" placeholder="1945, 05.1945 или 09.05.1945" required></label>
+                <label class="col-md-6">Где<input class="form-control" name="place" value="{{ request.form.get('place', story.place or '') }}" maxlength="200"></label>
+            </div>
+            <label class="d-block mb-3">Текст истории<textarea class="form-control" name="body" rows="10" maxlength="12000" required>{{ request.form.get('body', story.body or '') }}</textarea></label>
+            <p class="text-secondary">Историю увидят все участники дерева. Она войдёт в семейную книгу.</p>
+        </div>
+        <section class="col-lg-4"><h2>Участники события</h2>
+            <div class="overflow-auto" style="max-height:24rem">
+            {% for p in people.values() %}
+            <label class="d-block py-1"><input class="form-check-input" type="checkbox" name="person_ids" value="{{ p.id }}" {% if p.id in selected %}checked{% endif %}> {{ p.full_name }} · {{ p.birth_year or '—' }}</label>
+            {% else %}В дереве пока нет карточек.{% endfor %}
+            </div>
+        </section>
+    </div>
+    <button class="btn btn-primary align-self-start">Сохранить историю</button>
+</form>
+{% endblock %}

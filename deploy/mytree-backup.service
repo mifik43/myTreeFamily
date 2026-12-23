@@ -1,0 +1,9 @@
+[Unit]
+Description=Семейное древо — резервное копирование
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/git/myTreeFamily
+ExecStart=%h/git/myTreeFamily/.venv/bin/python -m flask --app app backup --automatic
+UMask=0077
+NoNewPrivileges=true

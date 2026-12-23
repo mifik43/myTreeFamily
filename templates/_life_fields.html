@@ -1,0 +1,45 @@
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label>Дата рождения</label>
+            <input type="text" name="birth_date_input" class="form-control" placeholder="дд.мм.гггг или год"
+                   value="{{ person.date_input('birth') if edit else '' }}">
+            <small class="text-muted">Оставьте пустым, если неизвестно. Для неточных дат используйте примечание.</small>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label>Примечание к рождению</label>
+            <input type="text" name="birth_notes" class="form-control" value="{{ (person.birth_notes or '') if edit else '' }}">
+        </div>
+    </div>
+
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="is_dead" id="is_dead" aria-controls="deathFields" value="1"
+               {% if edit and (person.death_year or person.death_notes) %}checked{% endif %}>
+        <label class="form-check-label" for="is_dead">Умер(ла)</label>
+    </div>
+
+    <div id="deathFields">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label>Дата смерти</label>
+                <input type="text" name="death_date_input" class="form-control" placeholder="дд.мм.гггг или год"
+                       value="{{ person.date_input('death') if edit else '' }}">
+            </div>
+            <div class="col-md-6 mb-3">
+                <label>Примечание к смерти</label>
+                <input type="text" name="death_notes" class="form-control" value="{{ (person.death_notes or '') if edit else '' }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label>Город рождения</label>
+        <input type="text" name="birth_city" class="form-control" value="{{ (person.birth_city or '') if edit else '' }}">
+    </div>
+
+    {% if not edit or can_view(person, 'extra_info') %}
+    <div class="mb-3">
+        <label>Дополнительная информация</label>
+        <textarea name="extra_info" class="form-control" rows="3">{{ (person.extra_info or '') if edit else '' }}</textarea>
+        <small class="text-muted">Служба, работа, участие в войнах, награды и т.д.</small>
+    </div>
+    {% endif %}

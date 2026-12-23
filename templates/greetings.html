@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="{{ url_for('main.tree_detail') }}">← {{ tree.name }}</a>
+<h1 class="mt-3">Шаблоны поздравлений</h1>
+<form class="card card-body" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="tree_context" value="{{ tree.id }}">
+    <p>Письма получат подписчики с привязанной карточкой. Вместо <code>{имя}</code> появится имя получателя.</p>
+    {% for field, label in [('birthday', 'День рождения'), ('anniversary', 'Годовщина свадьбы')] %}
+    <label class="mb-3">{{ label }}<textarea class="form-control" rows="4" name="{{ field }}" required maxlength="1500">{{ texts[field] }}</textarea></label>
+    {% endfor %}
+    <button class="btn btn-primary align-self-start">Сохранить</button>
+</form>
+{% endblock %}

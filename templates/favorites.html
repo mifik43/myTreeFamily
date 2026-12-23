@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+{% include "_family_nav.html" %}
+<h1>Избранные родственники</h1>
+<p class="text-secondary">Этот список виден только вам. Чтобы добавить человека, откройте его карточку и нажмите «В избранное».</p>
+<div class="row g-3">
+    {% for p in people %}
+    <div class="col-md-6 col-xl-4"><article class="card card-body h-100">
+        <h2><a href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a></h2>
+        <p class="text-secondary">{{ p.birth_display }}{% if p.birth_city %} · {{ p.birth_city }}{% endif %}</p>
+        <div class="d-flex align-items-center gap-3 flex-wrap mt-auto">
+            <a href="{{ url_for('main.tree_detail', view='tree', focus=p.id, _anchor='graph-panel') }}">На графе</a>
+            <form method="post" action="{{ url_for('library.favorite', person_id=p.id) }}">
+                {{ context(tree) }}<input type="hidden" name="back" value="favorites">
+                <button class="btn btn-sm btn-outline-secondary" name="action" value="remove">Убрать из избранного</button>
+            </form>
+        </div>
+    </article></div>
+    {% else %}<p>В этом дереве пока нет избранных. <a href="{{ url_for('main.tree_detail') }}">Перейти к карточкам →</a></p>{% endfor %}
+</div>
+{% endblock %}

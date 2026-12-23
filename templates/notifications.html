@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+    <h1>Уведомления</h1>
+    {% if unread_count %}
+    <form method="post" action="{{ url_for('notices.read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-primary" name="action" value="all">Прочитать все</button>
+    </form>
+    {% endif %}
+</div>
+<nav class="views mb-3">
+    <a href="{{ url_for('notices.index') }}" {% if not unread %}aria-current="page"{% endif %}>Все</a>
+    <a href="{{ url_for('notices.index', filter='unread') }}" {% if unread %}aria-current="page"{% endif %}>Непрочитанные · {{ unread_count }}</a>
+</nav>
+{% for item in page.items %}
+<article class="card card-body mb-3 {% if not item.read_at %}notice-new{% endif %}">
+    <small class="text-secondary mb-2">{{ item.tree.name }} · {{ item.created_at.strftime('%d.%m.%Y %H:%M UTC') }}</small>
+    <h2>{{ item.subject }} {% if not item.read_at %}<span class="badge fs-6 text-bg-success">Новое</span>{% endif %}</h2>
+    <p>{% if item.person %}{{ 'Обсуждение · ' if item.kind == 'discussion' else '' }}{{ item.person.full_name }}{% else %}{{ item.body }}{% endif %}</p>
+    <form class="d-flex flex-wrap gap-2" method="post" action="{{ url_for('notices.read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="id" value="{{ item.id }}">
+        {% if unread %}<input type="hidden" name="unread" value="1">{% endif %}
+        <button class="btn btn-primary btn-sm" name="action" value="open">{{ 'Переключиться и открыть' if item.kind in ('photo','story','decision','submissions') and item.tree_id != active_tree.id else 'Открыть' }}</button>
+        <button class="btn btn-sm btn-outline-secondary" name="action" value="{{ 'unread' if item.read_at else 'read' }}">
+            {{ 'Вернуть в непрочитанные' if item.read_at else 'Отметить прочитанным' }}</button>
+    </form>
+</article>
+{% else %}<p class="card card-body">{{ 'Все уведомления прочитаны.' if unread else 'Здесь появятся упоминания, новые комментарии и события ваших деревьев.' }}</p>{% endfor %}
+<nav class="d-flex justify-content-between">
+{% if page.has_prev %}<a href="{{ url_for('notices.index', page=page.prev_num, filter='unread' if unread else None) }}">← Новее</a>{% endif %}
+{% if page.has_next %}<a href="{{ url_for('notices.index', page=page.next_num, filter='unread' if unread else None) }}">Старее →</a>{% endif %}
+</nav>
+{% endblock %}

@@ -1,635 +1,242 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ tree.name }}</h1>
-
-<!-- Фильтр по фамилии -->
-<div class="row mb-3">
-    <div class="col-auto">
-        <label class="form-label">Фильтр по фамилии:</label>
+{% if view == 'tree' and graph_mode is undefined %}{% set graph_mode = 'all' %}{% endif %}
+{% set owner = tree.user_id == current_user.id %}
+<a href="{{ url_for('main.index') }}">← Главная</a>
+{% set advanced = current_surname or ye or birth_year_from or birth_year_to or birth_city_search or extra_info_search %}
+<div class="page-head">
+    <div class="mw-100">
+        <h1 class="mb-1">{{ tree.name }}</h1>
+        {% if permissions|length > 1 %}
+        <form action="{{ url_for('main.switch_tree') }}" method="post" class="d-flex gap-2 mt-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select class="form-select form-select-sm" name="tree_id" aria-label="Доступные деревья">
+                {% for permission in permissions %}
+                    <option value="{{ permission.tree_id }}" {% if tree.id == permission.tree_id %}selected{% endif %}>{{ permission.tree.name }} · {{ 'владелец' if permission.tree.user_id == current_user.id else role_names[permission.role]|lower }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-sm btn-outline-secondary">Переключить</button>
+        </form>
+        {% endif %}
     </div>
-    <div class="col-auto">
-        <form method="GET" action="{{ url_for('main.tree_detail') }}" class="row g-2 align-items-center">
-            <input type="hidden" name="view" value="{{ view }}">
-            <div class="col-auto">
-                <select name="surname" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="Все" {% if current_surname == 'Все' or not current_surname %}selected{% endif %}>Все</option>
-                    {% for s in surnames %}
-                        <option value="{{ s }}" {% if current_surname == s %}selected{% endif %}>{{ s }}</option>
+    <div class="d-flex gap-2 flex-wrap">
+        {% if may_add %}
+        <a href="{{ url_for('person.add_person') }}" class="btn btn-primary d-none d-md-inline-block">＋ Добавить персону</a>
+        {% endif %}
+        {% if full_access %}
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Ещё</button>
+            <div class="dropdown-menu dropdown-menu-end">
+                <a class="dropdown-item" href="{{ url_for('relationships.add_marriage') }}">Добавить брак</a>
+                <a class="dropdown-item" href="{{ url_for('main.trash') }}">Корзина</a>
+                <button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#exchange">Импорт и экспорт</button>
+            </div>
+        </div>
+        {% else %}
+        <span class="text-secondary align-self-center">{{ role_names[role] }}</span>
+        {% endif %}
+    </div>
+</div>
+
+{% if full_access %}
+<div class="modal fade" id="exchange" tabindex="-1" aria-labelledby="exchange-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="exchange-title">Импорт и экспорт</h2>
+                <button class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                <a class="btn btn-primary w-100" href="{{ url_for('main.import_gedcom') }}">Импортировать GEDCOM</a>
+                <h3 class="fs-6 mt-4">Скачать из дерева «{{ tree.name }}»</h3>
+                <div class="list-group">
+                    {% for endpoint, label in [('main.export_gedcom','Данные для других программ · GEDCOM'),
+                        ('main.export_excel', 'Таблица персон · Excel'), ('main.export_pdf','Дерево · PDF'),
+                        ('heritage.book','Семейная книга · PDF'), ('main.export_backup','Архив дерева · ZIP')] %}
+                        {% if owner or endpoint != 'main.export_backup' %}
+                        <a class="list-group-item list-group-item-action" href="{{ url_for(endpoint) }}">{{ label }}</a>
+                        {% endif %}
                     {% endfor %}
-                </select>
-            </div>
-            <noscript><div class="col-auto"><button type="submit" class="btn btn-sm btn-primary">Применить</button></div></noscript>
-        </form>
-    </div>
-</div>
-
-<!-- Поиск по ФИО -->
-<div class="row mb-3">
-    <div class="col-auto">
-        <form method="GET" action="{{ url_for('main.tree_detail') }}" class="row g-2 align-items-center">
-            <input type="hidden" name="view" value="{{ view }}">
-            <input type="hidden" name="surname" value="{{ current_surname or '' }}">
-            <div class="col-auto">
-                <input type="text" name="search" class="form-control form-control-sm" placeholder="Поиск ФИО" value="{{ search_query or '' }}">
-                <!-- Продвинутый поиск -->
-<div class="row mb-3">
-    <div class="col-auto">
-        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#advancedSearch" aria-expanded="false" aria-controls="advancedSearch">
-            ⚙ Расширенный поиск
-        </button>
-    </div>
-</div>
-<div class="collapse mb-3" id="advancedSearch">
-    <div class="card card-body">
-        <form method="GET" action="{{ url_for('main.tree_detail') }}" class="row g-2">
-            <input type="hidden" name="view" value="{{ view }}">
-            <input type="hidden" name="surname" value="{{ current_surname or '' }}">
-            <input type="hidden" name="search" value="{{ search_query or '' }}">
-            <input type="hidden" name="ye" value="{{ '1' if ye else '' }}">
-            <div class="col-md-3">
-                <label class="form-label">Год рождения от</label>
-                <input type="number" name="birth_year_from" class="form-control form-control-sm" placeholder="1900" value="{{ birth_year_from or '' }}">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">до</label>
-                <input type="number" name="birth_year_to" class="form-control form-control-sm" placeholder="2000" value="{{ birth_year_to or '' }}">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Город рождения</label>
-                <input type="text" name="birth_city_search" class="form-control form-control-sm" placeholder="Москва" value="{{ birth_city_search or '' }}">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Доп. информация</label>
-                <input type="text" name="extra_info_search" class="form-control form-control-sm" placeholder="служил, работал" value="{{ extra_info_search or '' }}">
-            </div>
-            <div class="col-12 mt-2">
-                <button type="submit" class="btn btn-sm btn-primary">Применить</button>
-                <a href="{{ url_for('main.tree_detail', view=view, surname=current_surname) }}" class="btn btn-sm btn-secondary">Сбросить всё</a>
-            </div>
-        </form>
-    </div>
-</div>
-            </div>
-            <div class="col-auto">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="ye" id="yeCheck" value="1" {% if ye %}checked{% endif %}>
-                    <label class="form-check-label" for="yeCheck">е=ё</label>
                 </div>
+                <small class="d-block text-secondary mt-2">Чтобы сохранить схему в PNG, откройте граф.</small>
             </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-sm btn-primary">Искать</button>
-                {% if search_query %}
-                    <a href="{{ url_for('main.tree_detail', view=view, surname=current_surname) }}" class="btn btn-sm btn-secondary">Сброс</a>
-                {% endif %}
-            </div>
-        </form>
+        </div>
     </div>
 </div>
-
-<!-- Переключатели вида -->
-<div class="mb-3 btn-group" role="group">
-    <a href="{{ url_for('main.tree_detail', view='table', surname=current_surname) }}" class="btn btn-outline-secondary {% if view=='table' %}active{% endif %}">Таблица</a>
-    <a href="{{ url_for('main.tree_detail', view='list', surname=current_surname) }}" class="btn btn-outline-secondary {% if view=='list' %}active{% endif %}">Список</a>
-    <a href="{{ url_for('main.tree_detail', view='tree', surname=current_surname) }}" class="btn btn-outline-secondary {% if view=='tree' %}active{% endif %}">Граф</a>
-    <a href="{{ url_for('main.tree_detail', view='tree_view', surname=current_surname) }}" class="btn btn-outline-secondary {% if view=='tree_view' %}active{% endif %}">Дерево</a>
-</div>
-
-<!-- Кнопки добавления -->
-<div class="mb-3">
-    <a href="{{ url_for('person.add_person') }}" class="btn btn-success">Добавить персону</a>
-    <a href="{{ url_for('relationships.add_marriage') }}" class="btn btn-outline-primary">Добавить брак</a>
-    {% if current_user.is_authenticated and active_tree and active_tree.user_id == current_user.id %}
-    <a href="{{ url_for('main.generate_invite') }}" class="btn btn-sm btn-outline-info">Пригласить редактора</a>
-    {% if current_user.is_authenticated and active_tree and active_tree.user_id == current_user.id %}
-    <a href="{{ url_for('main.find_duplicates') }}" class="btn btn-sm btn-outline-warning">🔍 Дубликаты</a>
-    <a href="{{ url_for('main.trash') }}" class="btn btn-sm btn-outline-danger">🗑 Корзина</a>
-    <div class="mb-3">
-    <a href="{{ url_for('main.export_gedcom') }}" class="btn btn-sm btn-outline-info">📥 GEDCOM</a>
-    <a href="{{ url_for('main.import_gedcom') }}" class="btn btn-sm btn-outline-info">📤 Импорт GEDCOM</a>
-    <a href="{{ url_for('main.export_excel') }}" class="btn btn-sm btn-outline-success">📊 Excel</a>
-    <a href="{{ url_for('main.tree_map') }}" class="btn btn-sm btn-outline-info">🗺 Карта</a>
-</div>
 {% endif %}
-{% endif %}
+<form method="get" class="card card-body mb-4" action="{{ url_for('main.tree_detail') }}">
+    <input type="hidden" name="view" value="{{ view }}">
+    <div class="d-flex flex-wrap gap-2 align-items-center search-bar">
+        <input type="search" name="search" class="form-control flex-grow-1" placeholder="Поиск по ФИО" aria-label="Поиск по ФИО" value="{{ search_query }}">
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#advanced" aria-controls="advanced" aria-expanded="{{ 'true' if advanced else 'false' }}">Фильтры</button>
+        <button class="btn btn-primary">Искать</button>
+        {% if filters %}<a class="btn btn-link" href="{{ url_for('main.tree_detail', view=view) }}">Сбросить</a>{% endif %}
+    </div>
+    <div id="advanced" class="collapse {% if advanced %}show{% endif %}">
+        <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+            <select name="surname" class="form-select" aria-label="Фамилия">
+                <option value="">Все фамилии</option>
+                {% for s in surnames %}
+                <option {% if current_surname == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+            <label class="text-nowrap mx-1"><input class="form-check-input" type="checkbox" name="ye" value="1" {% if ye %}checked{% endif %}> е = ё</label>
+        </div>
+        <div class="row g-2 mt-1">
+            {% for name, label, value, type in [('birth_year_from', 'Год рождения от', birth_year_from, 'number'), ('birth_year_to','Год рождения до', birth_year_to, 'number'), ('birth_city_search','Город рождения',birth_city_search,'text'), ('extra_info_search','Дополнительная информация',extra_info_search,'text')] %}
+                <label class="col-md-3">{{ label }}<input class="form-control" type="{{ type }}" name="{{ name }}" value="{{ value }}"></label>
+            {% endfor %}
+        </div>
+    </div>
+</form>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <nav class="views" aria-label="Вид дерева">
+        <div class="dropdown">
+            <button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"
+                    {% if view in ('table', 'list') %}aria-current="true"{% endif %}>Люди</button>
+            <div class="dropdown-menu">
+                {% for key, title in [('table','Таблица'), ('list','Список по семьям')] %}
+                    <a class="dropdown-item" href="{{ url_for('main.tree_detail', view=key, **filters) }}" {% if view == key %}aria-current="page"{% endif %}>{{ title }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% for key, title in [('tree','Граф'), ('tree_view','Дерево')] %}
+            <a href="{{ url_for('main.tree_detail', view=key, **filters) }}" {% if view == key %}aria-current="page"{% endif %}>{{ title }}</a>
+        {% endfor %}
+    </nav>
+    <span class="text-secondary">Персон · {{ persons|length }}{% if filters or (view == "tree" and graph_mode != "all") %} из {{ total }}{% endif %}</span>
 </div>
 
-{% if view == 'table' %}
-    {% if persons %}
-    <div class="table-responsive">
-        <table class="table table-striped table-responsive-stack">
+{% if not persons %}
+    <div class="card card-body text-center py-5">
+        {% if graph_mode == 'path' %}Связь не найдена. <a href="{{ url_for('main.kinship_page') }}">Выбрать других людей</a>
+        {% elif total %}По заданным условиям никого не нашли.
+        {% else %}В дереве пока нет записей. Добавьте себя или родственника.{% endif %}
+    </div>
+{% elif view == 'table' %}
+    {% if full_access %}
+    <form method="post" id="mass" action="{{ url_for('person.mass_action') }}" class="mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div id="selection" class="align-items-center flex-wrap gap-2" hidden>
+            <strong id="selected-count" aria-live="polite"></strong>
+            <select name="parent_id" class="form-select w-auto" aria-label="Общий родитель">
+                <option value="">Выберите родителя</option>
+                {% for p in all_persons %}<option value="{{ p.id }}">{{ p.full_name }} · {{ p.birth_year or '—' }}</option>{% endfor %}
+            </select>
+            <button name="action" value="assign_parent" class="btn btn-outline-primary">Назначить родителя</button>
+            {% if owner and permissions|length > 1 %}
+            <select class="form-select w-auto" name="target_tree_id" aria-label="Дерево назначения">
+                <option value="">Выберите дерево</option>
+                {% for permission in permissions if permission.tree_id != tree.id and permission.role in ('owner', 'editor') %}
+                    <option value="{{ permission.tree_id }}">{{ permission.tree.name }}</option>
+                {% endfor %}
+            </select>
+            <button name="action" value="move" class="btn btn-outline-primary" title="Только карточки без связей, комментариев и запросов">Перенести</button>
+            {% endif %}
+            <button name="action" value="delete" class="btn btn-outline-danger">В корзину</button>
+        </div>
+    </form>
+    {% endif %}
+    <div class="card table-responsive">
+        <table class="table table-hover align-middle mb-0 people">
             <thead>
                 <tr>
-                    <th>Фамилия</th>
-                    <th>Имя и Отчество</th>
-                    <th>Дата рождения</th>
-                    <th>Город</th>
-                    <th></th>
+                    {% if full_access %}<th><input type="checkbox" class="form-check-input" id="select-all" aria-label="Выбрать все"></th>{% endif %}
+                    <th>Фамилия, имя и отчество</th><th>Дата рождения</th><th>Город рождения</th><th></th>
                 </tr>
             </thead>
             <tbody>
             {% for p in persons %}
                 <tr>
-                    <td data-label="Фамилия">{{ p.surname }}</td>
-                    <td data-label="Имя">
-                        <a href="{{ url_for('person.person_detail', person_id=p.id) }}">
-                            {{ p.name }} {{ p.patronymic or '' }}
-                        </a>
+                    {% if full_access %}<td><input type="checkbox" class="form-check-input" form="mass" name="person_ids" value="{{ p.id }}" aria-label="Выбрать {{ p.full_name }}"></td>{% endif %}
+                    <td><a href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>
                     </td>
-                    <td data-label="Родился">{{ p.birth_display }}</td>
-                    <td data-label="Город">{{ p.birth_city or '-' }}</td>
-                    <td data-label="Действия">
-                        <a href="{{ url_for('person.edit_person', person_id=p.id) }}" class="btn btn-sm btn-warning">Изм.</a>
-                        <form method="POST" action="{{ url_for('person.delete_person', person_id=p.id) }}" style="display:inline" onsubmit="return confirm('Удалить персону и все её связи?')">
-                            <button class="btn btn-sm btn-danger">Уд.</button>
+                    <td data-label="Рождение">{{ p.birth_display }}</td>
+                    <td data-label="Город">{{ p.birth_city or '—' }}</td>
+                    <td class="text-end">
+                        {% if may_edit(p) %}
+                        <a href="{{ url_for('person.edit_person', person_id=p.id) }}" class="btn btn-sm btn-outline-secondary">Изменить</a>
+                        {% endif %}
+                        {% if full_access %}
+                        <form method="post" action="{{ url_for('person.delete_person', person_id=p.id) }}" class="d-inline" onsubmit="return confirm('Переместить персону в корзину?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-outline-danger">В корзину</button>
                         </form>
+                        {% endif %}
                     </td>
                 </tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
-    {% else %}
-        <p>Ваше дерево пусто. Добавьте родственников, начиная с себя.</p>
-    {% endif %}
-{% if view == 'table' %}
-    <div id="table-container">
-        <div id="loader" class="text-center" style="display:none;">
-            <div class="spinner-border" role="status"></div>
-        </div>
-    </div>
-{% endif %}
-{% elif view == 'list' %}
-    {% if root_persons %}
-        <div class="tree-list">
-        {% macro render_person(person, level=0) %}
-            <div style="margin-left: {{ level * 30 }}px; border-left: 2px solid #ccc; padding-left: 10px; margin-bottom: 5px;">
-                <strong>
-                    <a href="{{ url_for('person.person_detail', person_id=person.id) }}">{{ person.full_name }}</a>
-                </strong>
-                <small>{{ person.birth_display }}</small>
-                {% set children = person.children_father + person.children_mother %}
-                {% if children %}
-                    {% for child in children|unique %}
-                        {{ render_person(child, level+1) }}
+{% elif view in ('list','tree_view') %}
+    {% set cards = view == 'tree_view' %}
+    {% macro branch(person, path) %}
+        <div class="{{ 'tree-level' if cards else 'branch' }}">
+            <a class="{{ 'tree-card' if cards else '' }}" href="{{ url_for('person.person_detail', person_id=person.id) }}">
+                <strong>{{ person.full_name }}</strong>
+                <span class="dates text-secondary">{{ person.birth_display }}{% if person.death_year or person.death_notes %} – {{ person.death_display }}{% endif %}</span>
+            </a>
+            {% if children[person.id] and person.id not in path %}
+                <div class="{{ 'tree-children' if cards else 'ms-3' }}">
+                    {% for child in children[person.id] %}
+                        <div class="{{ 'tree-child-wrapper' if cards else '' }}">{{ branch(child, path + [person.id]) }}</div>
                     {% endfor %}
-                {% endif %}
-            </div>
-        {% endmacro %}
-        {% for root in root_persons %}
-            {{ render_person(root) }}
-        {% endfor %}
-        </div>
-    {% else %}
-        <p>Нет корневых персон (возможно, все указаны как дети).</p>
-    {% endif %}
-
-{% elif view == 'tree' %}
-    <div class="mb-3">
-        <div class="btn-group" role="group">
-            <button type="button" class="btn btn-sm btn-outline-primary active" id="btn-compact">Компактный</button>
-            <button type="button" class="btn btn-sm btn-outline-primary" id="btn-detailed">Детальный</button>
-            <div class="btn-group ms-2" role="group">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="reset-positions" title="Сбросить ручное расположение">↺ Сброс позиций</button>
-            </div>
-        </div>
-        <div class="btn-group ms-2" role="group">
-            <button type="button" class="btn btn-sm btn-outline-success active" id="btn-all">Все связи</button>
-            <button type="button" class="btn btn-sm btn-outline-success" id="btn-parents">Только родители</button>
-            <button type="button" class="btn btn-sm btn-outline-success" id="btn-marriages">Только браки</button>
-        </div>
-        <div class="btn-group ms-2" role="group">
-            <select id="graph-surname-filter" class="form-select form-select-sm" style="width: auto;">
-                <option value="Все" selected>Все фамилии</option>
-                {% for s in surnames %}
-                    <option value="{{ s }}">{{ s }}</option>
-                {% endfor %}
-            </select>
-        </div>
-    </div>
-    <div id="mynetwork" style="width: 100%; height: 650px; border: 1px solid #ddd; border-radius: 8px;"></div>
-
-{% elif view == 'tree_view' %}
-    <!-- Встроенные стили для дерева -->
-    <style>
-        .tree-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            overflow-x: auto;
-            padding: 20px 0;
-        }
-        .tree-level {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        .tree-children {
-            display: flex;
-            flex-direction: row;
-            justify-content: center;
-            align-items: flex-start;
-            position: relative;
-            margin-top: 40px;
-        }
-        .tree-child-wrapper {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            position: relative;
-            margin: 0 15px;
-        }
-        .tree-card {
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            padding: 8px 12px;
-            background: #f8f9fa;
-            text-align: center;
-            font-size: 0.9em;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: background 0.2s;
-            position: relative;
-            z-index: 1;
-            text-decoration: none;
-            color: inherit;
-            display: block;
-        }
-        .tree-card:hover {
-            background: #e9ecef;
-        }
-        .tree-card .name {
-            font-weight: bold;
-        }
-        .tree-card .dates {
-            color: #6c757d;
-            font-size: 0.8em;
-        }
-        /* линии */
-        .tree-child-wrapper::before {
-            content: '';
-            position: absolute;
-            top: -20px;
-            left: 50%;
-            width: 0;
-            height: 20px;
-            border-left: 1px solid #aaa;
-        }
-        .tree-children::before {
-            content: '';
-            position: absolute;
-            top: -20px;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: #aaa;
-        }
-        .parent-connector {
-            position: relative;
-        }
-        .parent-connector::after {
-            content: '';
-            position: absolute;
-            bottom: -20px;
-            left: 50%;
-            width: 0;
-            height: 20px;
-            border-left: 1px solid #aaa;
-        }
-    </style>
-
-    <div class="tree-container">
-        {% macro render_tree(person) %}
-            <div class="tree-level">
-                <div class="parent-connector">
-                    <a href="{{ url_for('person.person_detail', person_id=person.id) }}" class="tree-card">
-                        <div class="name">{{ person.full_name }}</div>
-                        <div class="dates">
-                            {{ person.birth_display }}
-                            {% if person.death_year or person.death_notes %}
-                                – {{ person.death_display }}
-                            {% endif %}
-                        </div>
-                    </a>
                 </div>
-                {% set children = person.children_father + person.children_mother %}
-                {% if children %}
-                    <div class="tree-children">
-                        {% for child in children|unique %}
-                            <div class="tree-child-wrapper">
-                                {{ render_tree(child) }}
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            </div>
-        {% endmacro %}
-
+            {% endif %}
+        </div>
+    {% endmacro %}
+    <div class="{{ 'tree-container' if cards else 'card card-body' }}">
         {% for root in root_persons %}
-            {{ render_tree(root) }}
-            {% if not loop.last %}<hr style="width:80%;">{% endif %}
+            {{ branch(root, []) }}
+        {% else %}
+            <p>Не удалось найти начало ветви. Проверьте связи родителей в таблице.</p>
         {% endfor %}
     </div>
+{% elif view == 'tree' %}
+    {% include "_graph.html" %}
 {% endif %}
 {% endblock %}
 
 {% block scripts %}
-{% if view == 'tree' %}
-<script src="https://visjs.github.io/vis-network/standalone/umd/vis-network.min.js"></script>
-<style>
-    /* Стили для кастомного тултипа */
-    #custom-tooltip {
-        position: absolute;
-        display: none;
-        background: rgba(0,0,0,0.8);
-        color: white;
-        padding: 8px 12px;
-        border-radius: 6px;
-        font-size: 13px;
-        white-space: nowrap;
-        pointer-events: none;
-        z-index: 1000;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-    }
-    #custom-tooltip .name {
-        font-weight: bold;
-        font-size: 14px;
-    }
-</style>
-<div id="custom-tooltip"></div>
-
+{% if full_access and persons and view == 'table' %}
 <script>
-    {% if view == 'table' %}
-<script>
-    var currentPage = 1;
-    var hasMore = true;
-    var loading = false;
-
-    function loadPage(page) {
-        if (loading || !hasMore) return;
-        loading = true;
-        document.getElementById('loader').style.display = 'block';
-
-        var params = new URLSearchParams(window.location.search);
-        params.set('page', page);
-
-        fetch('/tree/data?' + params.toString())
-            .then(response => response.json())
-            .then(data => {
-                var container = document.getElementById('table-container');
-                if (page === 1) {
-                    var table = document.createElement('table');
-                    table.className = 'table table-striped';
-                    table.innerHTML = '<thead><tr>' +
-                        '<th>Фамилия</th><th>Имя и Отчество</th><th>Дата рождения</th><th>Город</th><th></th>' +
-                        '</tr></thead><tbody id="persons-tbody"></tbody>';
-                    container.insertBefore(table, document.getElementById('loader'));
-                }
-                var tbody = document.getElementById('persons-tbody');
-                data.persons.forEach(function(p) {
-                    var row = tbody.insertRow();
-                    row.innerHTML =
-                        '<td>' + p.surname + '</td>' +
-                        '<td><a href="/person/' + p.id + '">' + p.name + ' ' + (p.patronymic || '') + '</a></td>' +
-                        '<td>' + p.birth_display + '</td>' +
-                        '<td>' + (p.birth_city || '-') + '</td>' +
-                        '<td>' +
-                        '<a href="/person/' + p.id + '/edit" class="btn btn-sm btn-warning">Изм.</a> ' +
-                        '<form method="POST" action="/person/' + p.id + '/delete" style="display:inline" onsubmit="return confirm(\'Удалить персону и все её связи?\')">' +
-                        '<button class="btn btn-sm btn-danger">Уд.</button></form>' +
-                        '</td>';
-                });
-                hasMore = data.has_more;
-                loading = false;
-                document.getElementById('loader').style.display = 'none';
-            })
-            .catch(error => {
-                console.error(error);
-                loading = false;
-            });
+    const boxes = [...document.querySelectorAll('[name="person_ids"]')];
+    const selectAll = document.querySelector('#select-all');
+    const selection = document.querySelector('#selection');
+    function showSelection() {
+        const count = boxes.filter(box => box.checked).length;
+        selectAll.checked = count === boxes.length;
+        selectAll.indeterminate = count > 0 && count < boxes.length;
+        selection.hidden = count === 0;
+        document.querySelector('#selected-count').textContent = 'Выбрано · ' + count;
     }
-
-    loadPage(1);
-
-    window.addEventListener('scroll', function() {
-        if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 100) {
-            if (hasMore && !loading) {
-                currentPage++;
-                loadPage(currentPage);
-            }
-        }
-    });
-</script>
-{% endif %}
-
-var nodes = new vis.DataSet({{ nodes|tojson }});
-var edges = new vis.DataSet({{ edges|tojson }});
-
-var container = document.getElementById('mynetwork');
-var data = { nodes: nodes, edges: edges };
-var options = {
-    physics: {
-        solver: 'forceAtlas2Based',
-        forceAtlas2Based: {
-            gravitationalConstant: -30,
-            centralGravity: 0.005,
-            springLength: 200,
-            springConstant: 0.18
-        },
-        maxVelocity: 146,
-        stabilization: { iterations: 1000 }
-    },
-    nodes: {
-        shape: 'dot',
-        size: 30,
-        color: '#6baed6',
-        font: { size: 14, face: 'Arial' }
-    },
-    edges: {
-        font: { size: 10, align: 'middle' },
-        arrows: { to: { enabled: true, scaleFactor: 0.5 } }
-    },
-    interaction: {
-        hover: true,
-        tooltipDelay: 200
-    }
-};
-var network = new vis.Network(container, data, options);
-
-// --- Сохранение и загрузка позиций ---
-var treeId = {{ tree.id }};
-function loadPositions() {
-    var key = 'graphPositions_' + treeId;
-    var saved = localStorage.getItem(key);
-    if (saved) {
-        try {
-            var positions = JSON.parse(saved);
-            nodes.forEach(function(node) {
-                if (positions[node.id]) {
-                    nodes.update({id: node.id, x: positions[node.id].x, y: positions[node.id].y});
-                }
-            });
-        } catch(e) {}
-    }
-}
-function savePositions() {
-    var positions = {};
-    nodes.forEach(function(node) {
-        var pos = network.getPositions([node.id]);
-        if (pos && pos[node.id]) {
-            positions[node.id] = pos[node.id];
-        }
-    });
-    var key = 'graphPositions_' + treeId;
-    localStorage.setItem(key, JSON.stringify(positions));
-}
-setTimeout(loadPositions, 1000);
-network.on("dragEnd", function(params) {
-    if (params.nodes && params.nodes.length > 0) {
-        savePositions();
-    }
-});
-
-// Сброс позиций
-document.getElementById('reset-positions').addEventListener('click', function() {
-    var key = 'graphPositions_' + treeId;
-    localStorage.removeItem(key);
-    location.reload();
-});
-
-    // --- Функция для кастомного тултипа ---
-    network.on("hoverNode", function (params) {
-        var nodeId = params.node;
-        var node = nodes.get(nodeId);
-        if (node) {
-            var canvasRect = container.getBoundingClientRect();
-            var domPoint = network.canvasToDOM({ x: params.event.center.x, y: params.event.center.y });
-
-            var info = '<div class="name">' + node.full_name + '</div>';
-            info += 'Родился: ' + (node.birth_date || '?') + '<br>';
-            if (node.death_date) {
-                info += 'Умер: ' + node.death_date + '<br>';
-            }
-            if (node.city) {
-                info += 'Город: ' + node.city + '<br>';
-            }
-            info += 'Пол: ' + (node.gender === 'M' ? 'мужской' : 'женский');
-
-            tooltip.innerHTML = info;
-            tooltip.style.display = 'block';
-            tooltip.style.left = domPoint.x + 15 + 'px';
-            tooltip.style.top = domPoint.y + 15 + 'px';
-        }
-    });
-
-    network.on("blurNode", function () {
-        tooltip.style.display = 'none';
-    });
-    var nodes = new vis.DataSet({{ nodes|tojson }});
-    var edges = new vis.DataSet({{ edges|tojson }});
-
-    var container = document.getElementById('mynetwork');
-    var data = { nodes: nodes, edges: edges };
-    var options = {
-        physics: {
-            solver: 'forceAtlas2Based',
-            forceAtlas2Based: {
-                gravitationalConstant: -30,
-                centralGravity: 0.005,
-                springLength: 200,
-                springConstant: 0.18
-            },
-            maxVelocity: 146,
-            stabilization: { iterations: 1000 }
-        },
-        nodes: {
-            shape: 'dot',
-            size: 30,
-            color: '#6baed6',
-            font: { size: 14, face: 'Arial' }
-        },
-        edges: {
-            font: { size: 10, align: 'middle' },
-            arrows: { to: { enabled: true, scaleFactor: 0.5 } }
-        }
+    selectAll.onchange = () => {
+        boxes.forEach(box => box.checked = selectAll.checked);
+        showSelection();
     };
-    var network = new vis.Network(container, data, options);
-
-    function updateLabels(detailed) {
-        nodes.forEach(function(node) {
-            var title = node.full_name;
-            if (detailed) {
-                title += '\nРод: ' + (node.birth_date || '?') + (node.death_date ? ' – ' + node.death_date : '');
-                if (node.city) title += '\nГород: ' + node.city;
-                title += '\nПол: ' + (node.gender === 'M' ? 'муж' : 'жен');
-            }
-            nodes.update({ id: node.id, title: title, label: detailed ? node.full_name : node.full_name });
-        });
-        network.setOptions({ nodes: { font: { size: detailed ? 16 : 12 } } });
-    }
-
-    document.getElementById('btn-compact').addEventListener('click', function() {
-        this.classList.add('active');
-        document.getElementById('btn-detailed').classList.remove('active');
-        updateLabels(false);
-    });
-    document.getElementById('btn-detailed').addEventListener('click', function() {
-        this.classList.add('active');
-        document.getElementById('btn-compact').classList.remove('active');
-        updateLabels(true);
-    });
-
-    function filterEdges(mode) {
-        if (mode === 'all') {
-            edges.forEach(function(edge) { edges.update({ id: edge.id, hidden: false }); });
-        } else if (mode === 'parents') {
-            edges.forEach(function(edge) {
-                edges.update({ id: edge.id, hidden: !(edge.label === 'отец' || edge.label === 'мать') });
-            });
-        } else if (mode === 'marriages') {
-            edges.forEach(function(edge) {
-                edges.update({ id: edge.id, hidden: !edge.dashes });
-            });
-        }
-    }
-
-    document.getElementById('btn-all').addEventListener('click', function() {
-        setActiveButton(this, ['btn-all', 'btn-parents', 'btn-marriages']);
-        filterEdges('all');
-    });
-    document.getElementById('btn-parents').addEventListener('click', function() {
-        setActiveButton(this, ['btn-all', 'btn-parents', 'btn-marriages']);
-        filterEdges('parents');
-    });
-    document.getElementById('btn-marriages').addEventListener('click', function() {
-        setActiveButton(this, ['btn-all', 'btn-parents', 'btn-marriages']);
-        filterEdges('marriages');
-    });
-
-    function setActiveButton(activeBtn, group) {
-        group.forEach(function(id) { document.getElementById(id).classList.remove('active'); });
-        activeBtn.classList.add('active');
-    }
-
-    // Фильтр по фамилии в графе
-    var surnameFilter = document.getElementById('graph-surname-filter');
-    surnameFilter.addEventListener('change', function() {
-        var selectedSurname = this.value;
-        nodes.forEach(function(node) {
-            if (selectedSurname === 'Все' || node.surname === selectedSurname) {
-                nodes.update({ id: node.id, hidden: false });
-            } else {
-                nodes.update({ id: node.id, hidden: true });
-            }
-        });
-        edges.forEach(function(edge) {
-            var fromNode = nodes.get(edge.from);
-            var toNode = nodes.get(edge.to);
-            var hidden = (fromNode && fromNode.hidden) || (toNode && toNode.hidden);
-            edges.update({ id: edge.id, hidden: hidden });
-        });
-    });
-
-    updateLabels(false);
+    boxes.forEach(box => box.onchange = showSelection);
+    showSelection();
+    document.querySelector('#mass').onsubmit = event => {
+        if (event.submitter.value === 'delete') return confirm('Переместить выбранные записи в корзину?');
+        if (event.submitter.value === 'move') return confirm('Перенести карточки без связей, комментариев и запросов в выбранное дерево?');
+        return confirm('Назначить выбранного родителя? Ранее указанный отец или мать будут заменены.');
+    };
 </script>
+{% elif persons and view == 'tree' %}
+<script src="{{ url_for('static', filename='vendor/vis-network.min.js') }}"></script>
+<script>
+    const graph = {
+        nodes: {{ nodes|tojson }}, edges: {{ edges|tojson }},
+        positions: {{ positions|tojson }}, tree: {{ tree.id }},
+        mode: {{ graph_mode|default('all')|tojson }}, focus: {{ focus|default(none)|tojson }}, name: {{ tree.name|tojson }},
+        save: {{ url_for('main.save_positions')|tojson }},
+        key: "graphPositions_{{ current_user.id }}_{{ tree.id }}",
+        detail: {{ url_for('person.person_detail', person_id=0)|tojson }}
+    };
+</script>
+<script src="{{ url_for('static', filename='graph.js') }}"></script>
+{% if full_access %}<script src="{{ url_for('static', filename='graph_export.js') }}"></script>{% endif %}
 {% endif %}
 {% endblock %}

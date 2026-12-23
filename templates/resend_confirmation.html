@@ -2,6 +2,7 @@
 {% block content %}
 <h1>Повторная отправка подтверждения</h1>
 <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
         <label>Введите ваш email, указанный при регистрации</label>
         <input type="email" name="email" class="form-control" required>

@@ -1,0 +1,28 @@
+{% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+<div class="row g-3">
+    {% for key, label in fields.items() %}
+    <label class="col-sm-6">{{ label }}{% if new and key in ('surname','name') %} *{% endif %}
+        <input class="form-control" name="{{ key }}" maxlength="{{ 200 if key == 'birth_city' else 100 }}"
+               value="{{ request.form.get(key, '') }}" {% if new and key in ('surname','name') %}required{% endif %}>
+    </label>
+    {% endfor %}
+    <label class="col-sm-6">Дата рождения
+        <input class="form-control" name="birth_date" maxlength="20" placeholder="ДД.ММ.ГГГГ или год" value="{{ request.form.get('birth_date', '') }}">
+    </label>
+    {% if new %}
+    <label class="col-sm-6">Пол *
+        <select class="form-select" name="gender" required>
+            <option value="">Выберите</option>
+            <option value="M" {% if request.form.get('gender') == 'M' %}selected{% endif %}>Мужской</option>
+            <option value="F" {% if request.form.get('gender') == 'F' %}selected{% endif %}>Женский</option>
+        </select>
+    </label>
+    {% endif %}
+    {% if allow_notes %}
+    <label class="col-12">Биографические заметки
+        <textarea name="extra_info" class="form-control" rows="5" maxlength="8000" placeholder="Например, где вы учились и работали">{{ request.form.get('extra_info', '') }}</textarea>
+        {% if not new %}<small class="text-secondary">Если владелец примет ответ, этот текст заменит предыдущую заметку.</small>{% endif %}
+    </label>
+    {% endif %}
+</div>
+<button class="btn btn-primary mt-3">Отправить на проверку</button>

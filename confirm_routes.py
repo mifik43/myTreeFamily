@@ -1,236 +1,90 @@
-from datetime import datetime
-from flask import Blueprint, render_template, redirect, url_for, request, flash
+from flask import Blueprint, redirect, url_for, request, flash, abort
 from flask_login import login_required, current_user
-from models import db, Person, Marriage, SiblingLink
+
+from models import db, Person
 from helpers import get_active_tree, get_active_persons
+from merges import log_change
+from family_links import (add_marriage_record, log_marriage, marriage_dates,
+                          attach_parent, add_direct_link, check_pair)
+from person_routes import save_photos
 
 confirm_bp = Blueprint('confirm', __name__)
 
-@confirm_bp.route('/confirm_person', methods=['POST'])
+
+def attach_relative(person, relative, kind, people):
+    if person == relative:
+        raise ValueError('Нельзя связать персону с самой собой.')
+    if kind == 'parent':
+        attach_parent(relative, person)
+    elif kind == 'child':
+        attach_parent(person, relative)
+        if request.form.get('second_parent_id'):
+            other = people.filter_by(id=request.form.get('second_parent_id', type=int)).first_or_404()
+            attach_parent(person, other)
+    elif kind in ('spouse', 'step_parent'):
+        marriage = add_marriage_record(person, relative, *marriage_dates(request.form))
+        log_marriage(marriage, current_user.id)
+        return
+    elif kind == 'sibling' and any(relative.visible_relative(p) for p in (relative.father, relative.mother)):
+        check_pair(person, relative)
+        for parent in (relative.father, relative.mother):
+            if relative.visible_relative(parent):
+                attach_parent(person, parent)
+    elif kind in ('sibling', 'godparent'):
+        add_direct_link(person, relative, kind)
+    else:
+        abort(400)
+    log_change(person, current_user.id, 'relationship', after=relative.full_name)
+    log_change(relative, current_user.id, 'relationship', after=person.full_name)
+
+
+@confirm_bp.post('/confirm_person')
 @login_required
 def confirm_person():
     tree = get_active_tree()
     if not tree:
-        flash('Нет активного дерева', 'danger')
-        return redirect(url_for('main.tree_detail'))
-
+        abort(403)
     action = request.form.get('action')
     if action in ('cancel', 'skip'):
-        flash('Добавление отменено', 'info')
-        parent_id = request.form.get('parent_id')
-        if parent_id:
-            return redirect(url_for('person.person_detail', person_id=int(parent_id)))
         return redirect(url_for('main.tree_detail'))
 
-    surname = request.form.get('surname', '').strip()
-    name = request.form.get('name', '').strip()
-    if not surname or not name:
-        flash('Ошибка: отсутствует фамилия или имя', 'danger')
-        return redirect(url_for('main.tree_detail'))
-
-    patronymic = request.form.get('patronymic', '').strip() or None
-    gender = request.form.get('gender')
-    maiden_name = request.form.get('maiden_name', '').strip() or None
-    b_year = request.form.get('birth_year', type=int)
-    b_month = request.form.get('birth_month', type=int)
-    b_day = request.form.get('birth_day', type=int)
-    b_notes = request.form.get('birth_notes', '').strip() or None
-    d_year = request.form.get('death_year', type=int)
-    d_month = request.form.get('death_month', type=int)
-    d_day = request.form.get('death_day', type=int)
-    d_notes = request.form.get('death_notes', '').strip() or None
-    birth_city = request.form.get('birth_city', '').strip()
-    extra_info = request.form.get('extra_info', '').strip()
-
-    person_type = request.form.get('person_type')
-    parent_id = request.form.get('parent_id')
-    second_parent_id = request.form.get('second_parent_id')
-    marriage_date_str = request.form.get('marriage_date')
-    original_person_id = request.form.get('original_person_id')
-
+    people = get_active_persons(tree.id)
     if action == 'use_existing':
-        existing_person_id = request.form.get('existing_person_id', type=int)
-        if not existing_person_id:
-            flash('Не выбрана существующая персона', 'danger')
-            return redirect(url_for('main.tree_detail'))
-        existing_person = Person.query.get(existing_person_id)
-        if not existing_person or existing_person.tree_id != tree.id:
-            flash('Персона не найдена или не принадлежит вашему дереву', 'danger')
-            return redirect(url_for('main.tree_detail'))
-
-        if person_type == 'spouse' and parent_id:
-            current_person = Person.query.get(int(parent_id))
-            if current_person and current_person.tree_id == tree.id:
-                marriage_date = datetime.strptime(marriage_date_str, '%Y-%m-%d').date() if marriage_date_str else None
-                if current_person.gender == 'M':
-                    marriage = Marriage(husband_id=current_person.id, wife_id=existing_person.id, marriage_date=marriage_date)
-                else:
-                    marriage = Marriage(husband_id=existing_person.id, wife_id=current_person.id, marriage_date=marriage_date)
-                db.session.add(marriage)
-                db.session.commit()
-                flash('Брак добавлен с существующей персоной', 'success')
-                return redirect(url_for('person.person_detail', person_id=current_person.id))
-
-        elif person_type == 'child' and parent_id:
-            parent = Person.query.get(int(parent_id))
-            if parent and parent.tree_id == tree.id:
-                if parent.gender == 'M':
-                    existing_person.father_id = parent.id
-                    if second_parent_id:
-                        mother = Person.query.get(int(second_parent_id))
-                        if mother and mother.tree_id == tree.id and mother.gender == 'F':
-                            existing_person.mother_id = mother.id
-                else:
-                    existing_person.mother_id = parent.id
-                    if second_parent_id:
-                        father = Person.query.get(int(second_parent_id))
-                        if father and father.tree_id == tree.id and father.gender == 'M':
-                            existing_person.father_id = father.id
-                db.session.commit()
-                flash('Связь с родителем установлена', 'success')
-                return redirect(url_for('person.person_detail', person_id=parent.id))
-
-        elif person_type == 'parent' and parent_id:
-            child = Person.query.get(int(parent_id))
-            if child and child.tree_id == tree.id:
-                if existing_person.gender == 'M' and not child.father_id:
-                    child.father_id = existing_person.id
-                elif existing_person.gender == 'F' and not child.mother_id:
-                    child.mother_id = existing_person.id
-                else:
-                    flash('Родитель этого пола уже существует или не совпадает', 'warning')
-                    return redirect(url_for('person.person_detail', person_id=child.id))
-                db.session.commit()
-                flash('Родитель добавлен из существующей персоны', 'success')
-                return redirect(url_for('person.person_detail', person_id=child.id))
-
-        elif person_type == 'sibling' and parent_id:
-            original = Person.query.get(int(parent_id))
-            if original and original.tree_id == tree.id:
-                if original.father or original.mother:
-                    existing_person.father_id = original.father_id
-                    existing_person.mother_id = original.mother_id
-                    db.session.commit()
-                else:
-                    pid1, pid2 = sorted([original.id, existing_person.id])
-                    if not SiblingLink.query.filter_by(person1_id=pid1, person2_id=pid2).first():
-                        link = SiblingLink(person1_id=pid1, person2_id=pid2, tree_id=tree.id)
-                        db.session.add(link)
-                        db.session.commit()
-                flash('Брат/сестра добавлен(а) из существующей персоны', 'success')
-                return redirect(url_for('person.person_detail', person_id=original.id))
-
-        elif person_type == 'godparent' and parent_id:
-            original = Person.query.get(int(parent_id))
-            if original and original.tree_id == tree.id:
-                pid1, pid2 = sorted([original.id, existing_person.id])
-                if not SiblingLink.query.filter_by(person1_id=pid1, person2_id=pid2, relation_type='godparent').first():
-                    link = SiblingLink(person1_id=pid1, person2_id=pid2, tree_id=tree.id, relation_type='godparent')
-                    db.session.add(link)
-                    db.session.commit()
-                flash('Крёстный/крёстная добавлен(а) из существующей персоны', 'success')
-                return redirect(url_for('person.person_detail', person_id=original.id))
-
-        elif person_type == 'step_parent' and parent_id:
-            parent = Person.query.get(int(parent_id))
-            if parent and parent.tree_id == tree.id:
-                marriage_date = datetime.strptime(marriage_date_str, '%Y-%m-%d').date() if marriage_date_str else None
-                if parent.gender == 'M':
-                    marriage = Marriage(husband_id=parent.id, wife_id=existing_person.id, marriage_date=marriage_date)
-                else:
-                    marriage = Marriage(husband_id=existing_person.id, wife_id=parent.id, marriage_date=marriage_date)
-                db.session.add(marriage)
-                db.session.commit()
-                flash('Приёмный родитель добавлен через брак с существующей персоной', 'success')
-                return redirect(url_for('person.person_detail', person_id=original_person_id if original_person_id else parent.id))
-
-        else:
-            flash('Тип связи не поддерживается для существующей персоны', 'warning')
-            return redirect(url_for('person.person_detail', person_id=existing_person.id))
-
-    if action == 'confirm':
-        marriage_date = datetime.strptime(marriage_date_str, '%Y-%m-%d').date() if marriage_date_str else None
-
-        person = Person(
-            tree_id=tree.id,
-            surname=surname, name=name, patronymic=patronymic, gender=gender,
-            maiden_name=maiden_name,
-            birth_year=b_year, birth_month=b_month, birth_day=b_day, birth_notes=b_notes,
-            death_year=d_year, death_month=d_month, death_day=d_day, death_notes=d_notes,
-            birth_city=birth_city, extra_info=extra_info
-        )
+        person = people.filter_by(id=request.form.get('existing_person_id', type=int)).first_or_404()
+    elif action == 'confirm':
+        fields = {key: request.form.get(key, '').strip() or None for key in (
+            'surname', 'name', 'gender', 'patronymic', 'maiden_name', 'birth_notes',
+            'death_notes', 'birth_city', 'extra_info', 'social_ok', 'social_vk',
+            'social_mail', 'social_telegram'
+        )}
+        if not fields['surname'] or not fields['name'] or fields['gender'] not in ('M', 'F'):
+            abort(400)
+        for event in ('birth', 'death'):
+            for part in ('year', 'month', 'day'):
+                key = f'{event}_{part}'
+                fields[key] = request.form.get(key, type=int)
+        person = Person(tree_id=tree.id, **fields)
         db.session.add(person)
         db.session.flush()
+        log_change(person, current_user.id, 'create', after=person.full_name)
+    else:
+        abort(400)
 
-        if person_type == 'child' and parent_id:
-            parent = Person.query.get(int(parent_id))
-            if parent and parent.tree_id == tree.id:
-                if parent.gender == 'M':
-                    person.father_id = parent.id
-                    if second_parent_id:
-                        mother = Person.query.get(int(second_parent_id))
-                        if mother and mother.tree_id == tree.id and mother.gender == 'F':
-                            person.mother_id = mother.id
-                else:
-                    person.mother_id = parent.id
-                    if second_parent_id:
-                        father = Person.query.get(int(second_parent_id))
-                        if father and father.tree_id == tree.id and father.gender == 'M':
-                            person.father_id = father.id
-
-        elif person_type == 'spouse' and parent_id:
-            current_person = Person.query.get(int(parent_id))
-            if current_person and current_person.tree_id == tree.id:
-                if current_person.gender == 'M':
-                    marriage = Marriage(husband_id=current_person.id, wife_id=person.id, marriage_date=marriage_date)
-                else:
-                    marriage = Marriage(husband_id=person.id, wife_id=current_person.id, marriage_date=marriage_date)
-                db.session.add(marriage)
-
-        elif person_type == 'parent' and parent_id:
-            child = Person.query.get(int(parent_id))
-            if child and child.tree_id == tree.id:
-                if person.gender == 'M' and not child.father_id:
-                    child.father_id = person.id
-                elif person.gender == 'F' and not child.mother_id:
-                    child.mother_id = person.id
-                else:
-                    flash('Родитель этого пола уже существует, связь не изменена', 'warning')
-
-        elif person_type == 'sibling' and parent_id:
-            original = Person.query.get(int(parent_id))
-            if original and original.tree_id == tree.id:
-                if original.father or original.mother:
-                    person.father_id = original.father_id
-                    person.mother_id = original.mother_id
-                else:
-                    db.session.flush()
-                    pid1, pid2 = sorted([original.id, person.id])
-                    link = SiblingLink(person1_id=pid1, person2_id=pid2, tree_id=tree.id)
-                    db.session.add(link)
-
-        elif person_type == 'godparent' and parent_id:
-            original = Person.query.get(int(parent_id))
-            if original and original.tree_id == tree.id:
-                pid1, pid2 = sorted([original.id, person.id])
-                link = SiblingLink(person1_id=pid1, person2_id=pid2, tree_id=tree.id, relation_type='godparent')
-                db.session.add(link)
-
-        elif person_type == 'step_parent' and parent_id:
-            parent = Person.query.get(int(parent_id))
-            if parent and parent.tree_id == tree.id:
-                if parent.gender == 'M':
-                    marriage = Marriage(husband_id=parent.id, wife_id=person.id, marriage_date=marriage_date)
-                else:
-                    marriage = Marriage(husband_id=person.id, wife_id=parent.id, marriage_date=marriage_date)
-                db.session.add(marriage)
-
-        db.session.commit()
-        flash('Персона добавлена', 'success')
-        if parent_id:
-            return redirect(url_for('person.person_detail', person_id=int(parent_id)))
-        else:
-            return redirect(url_for('person.person_detail', person_id=person.id))
-
-    flash('Неизвестное действие', 'danger')
-    return redirect(url_for('main.tree_detail'))
+    destination = person.id
+    kind = request.form.get('person_type')
+    if kind:
+        relative = people.filter_by(id=request.form.get('parent_id', type=int)).first_or_404()
+        try:
+            attach_relative(person, relative, kind, people)
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), 'warning')
+            return redirect(url_for('person.person_detail', person_id=relative.id))
+        destination = relative.id
+        if kind == 'step_parent':
+            destination = request.form.get('original_person_id', type=int) or destination
+    if action == 'confirm':
+        save_photos(person)
+    db.session.commit()
+    flash('Персона добавлена' if action == 'confirm' else 'Выбрана существующая персона', 'success')
+    return redirect(url_for('person.person_detail', person_id=destination))

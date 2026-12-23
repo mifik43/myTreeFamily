@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('gallery.index', album=album.id) }}">← К фотографиям</a>
+<h1>{{ 'Изменить альбом' if album.id else 'Новый альбом' }}</h1>
+<form method="post">
+    {{ context(tree) }}
+    <label class="d-block mb-3">Название события или подборки
+        <input class="form-control" name="title" value="{{ album.title or '' }}" required maxlength="160" placeholder="Например, свадьба в Омске"></label>
+    <p>Один снимок может входить в несколько альбомов.</p>
+    <div class="row g-3">
+    {% for p in photos %}
+    <div class="col-6 col-lg-3"><label class="card h-100 overflow-hidden">
+        <img class="family-preview" loading="lazy" src="{{ url_for('gallery.preview', photo_id=p.id) }}" alt="">
+        <span class="card-body"><input class="form-check-input me-2" type="checkbox" name="photos" value="{{ p.id }}" {% if p.id in selected %}checked{% endif %}>{{ p.info.caption or people[p.person_id].full_name }} · {{ p.info.year or '—' }}</span>
+    </label></div>
+    {% else %}<p>Сначала добавьте фотографии в галерею или в карточку родственника.</p>{% endfor %}
+    </div>
+    <button class="btn btn-primary my-3">Сохранить альбом</button>
+    {% if album.id %}<button class="btn btn-outline-danger" formnovalidate name="action" value="delete" onclick="return confirm('Удалить альбом? Снимки останутся в галерее.')">Удалить альбом</button>{% endif %}
+</form>
+{% endblock %}

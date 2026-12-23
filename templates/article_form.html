@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% block content %}
+<a href="{{ url_for('library.index') }}">← Семейная энциклопедия</a>
+<h1 class="mt-3">{{ 'Изменить статью' if item.id else 'Новая статья' }}</h1>
+<form method="post" class="card card-body">
+    {{ context(tree) }}
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <label class="d-block mb-3">Название<input class="form-control" name="title" maxlength="200" required value="{{ request.form.get('title', item.title or '') }}"></label>
+            <label class="d-block mb-3">Раздел<select class="form-select" name="category" required>
+                {% for key, label in topics.items() %}<option value="{{ key }}" {% if request.form.get('category', item.category) == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></label>
+            <label class="d-block mb-3">Текст статьи<textarea class="form-control" rows="12" name="body" maxlength="30000" required>{{ request.form.get('body', item.body or '') }}</textarea></label>
+            <label class="d-block mb-3">Источники<textarea class="form-control" rows="2" name="source" placeholder="Например, из записной книжки бабушки, 1958 год" maxlength="500">{{ request.form.get('source', item.source or '') }}</textarea></label>
+        </div>
+        <section class="col-lg-4">
+            <h2>Связать с карточками</h2>
+            <div class="overflow-auto" style="max-height:24rem">
+            {% for p in people.values() %}
+            <label class="d-block py-1"><input class="form-check-input" type="checkbox" name="person_ids" value="{{ p.id }}" {% if p.id in selected %}checked{% endif %}> {{ p.full_name }} · {{ p.birth_year or '—' }} · №{{ p.id }}</label>
+            {% else %}В дереве пока нет карточек.{% endfor %}
+            </div>
+        </section>
+    </div>
+    <p class="text-secondary">Все участники дерева «{{ tree.name }}» увидят статью и её источники.</p>
+    <button class="btn btn-primary align-self-start">Сохранить статью</button>
+</form>
+{% endblock %}

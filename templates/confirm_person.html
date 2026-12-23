@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Найдены возможные дубликаты</h1>
-<p>Создаваемая персона: <strong>{{ surname }} {{ name }} {{ patronymic }}</strong>, год рождения: {{ birth_year if birth_year else 'не указан' }}</p>
+<p>Создаваемая персона: <strong>{{ surname }} {{ name }} {{ patronymic or '' }}</strong>, год рождения: {{ birth_year if birth_year else 'не указан' }}</p>
 
-{% if duplicates.own %}
+{% if duplicates %}
     <h3>В вашем дереве</h3>
     <ul>
-    {% for dup in duplicates.own %}
+    {% for dup in duplicates %}
         <li>
             {{ dup.full_name }} ({{ dup.birth_display }}) –
             <button type="button" class="btn btn-sm btn-outline-success"
@@ -17,21 +17,18 @@
     <p>Вы можете выбрать существующую персону, чтобы не создавать дубликат.</p>
 {% endif %}
 
-{% if duplicates.others %}
-    <h3>В деревьях других пользователей</h3>
-    <ul>
-    {% for dup, username, email in duplicates.others %}
-        <li>
-            {{ dup.full_name }} ({{ dup.birth_display }}) –
-            владелец: <strong>{{ username }}</strong>
-            {% if email %}(<a href="mailto:{{ email }}">{{ email }}</a>){% endif %}
-        </li>
-    {% endfor %}
-    </ul>
-{% endif %}
-
 <hr>
-<form method="POST" action="{{ url_for('confirm.confirm_person') }}" id="mainForm">
+<form method="POST" action="{{ url_for('confirm.confirm_person') }}" id="mainForm" enctype="multipart/form-data">
+    <input type="hidden" name="tree_context" value="{{ tree.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if request.files.getlist('photos')|selectattr('filename')|list %}
+    <label class="mb-3">Для новой карточки выберите фотографии повторно
+        <input type="file" class="form-control" multiple name="photos" accept="image/png,image/jpeg,image/gif">
+    </label><br>
+    {% endif %}
+    {% for field in ('social_ok', 'social_vk', 'social_mail', 'social_telegram') %}
+        <input type="hidden" name="{{ field }}" value="{{ request.form.get(field, '') }}">
+    {% endfor %}
     <!-- Скрытые поля с исходными данными -->
     <input type="hidden" name="surname" value="{{ surname }}">
     <input type="hidden" name="name" value="{{ name }}">

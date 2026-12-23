@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="{{ url_for('main.tree_detail') }}">← {{ tree.name }}</a>
+<div class="page-head">
+    <h1>Семейный архив</h1>
+    {% if full_access %}<a class="btn btn-primary" href="{{ url_for('documents.edit', person=person_id) }}">＋ Добавить документ</a>{% endif %}
+</div>
+<form class="row g-2 mb-4">
+    <div class="col-lg-4"><input class="form-control" type="search" name="q" value="{{ search }}" aria-label="Поиск" placeholder="Название, текст, человек, год или источник"></div>
+    <div class="col-lg-3"><select class="form-select" name="category" aria-label="Категория">
+        <option value="">Все категории</option>
+        {% for key, label in categories.items() %}<option value="{{ key }}" {% if category == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+    <div class="col-lg-3"><select class="form-select" name="person" aria-label="Персона">
+        <option value="">Все персоны</option>
+        {% for p in people %}<option value="{{ p.id }}" {% if person_id == p.id %}selected{% endif %}>{{ p.full_name }} · {{ p.birth_year or '—' }}</option>{% endfor %}
+    </select></div>
+    <div class="col-lg-2"><button class="btn btn-primary">Найти</button> <a class="btn btn-link px-1" href="{{ url_for('documents.index') }}">Сбросить</a></div>
+</form>
+<div class="row g-3">
+{% for doc in documents %}
+<div class="col-lg-6"><article id="document-{{ doc.id }}" class="card card-body h-100">
+    <div class="small text-secondary mb-2">{{ categories[doc.category] }} · {{ doc.filename.split('.')[-1]|upper }}
+        {% if doc.date %} · {{ doc.date.strftime('%d.%m.%Y') }}{% endif %}
+        {% if doc.private %}<span class="badge text-bg-secondary">Только владелец</span>{% endif %}</div>
+    <h2>{{ doc.title }}</h2>
+    {% if doc.description %}<p class="discussion-text">{{ doc.description }}</p>{% endif %}
+    {% for field, (label, _) in fields.items() if doc[field] %}<div>{{ label }} · {{ doc[field] }}</div>{% endfor %}
+    <div class="mb-3">{% for p in doc.people if p.tree_id == tree.id and not p.deleted_at %}
+        <a class="me-2" href="{{ url_for('person.person_detail', person_id=p.id) }}">{{ p.full_name }}</a>
+    {% endfor %}</div>
+    <div class="d-flex flex-wrap gap-2 mt-auto">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('documents.file', doc_id=doc.id) }}" target="_blank" rel="noopener">Открыть</a>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('documents.file', doc_id=doc.id, download=1) }}">Скачать</a>
+        {% if full_access or doc.transcript %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('documents.transcript', doc_id=doc.id) }}">{{ "Текст документа" if doc.transcript else "Распознать текст" }}</a>{% endif %}
+        {% if full_access %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('documents.edit', doc_id=doc.id) }}">Изменить</a>{% endif %}
+        {% if role == 'owner' %}
+        <form method="post" action="{{ url_for('documents.delete', doc_id=doc.id) }}" onsubmit="return confirm('Удалить документ из архива без возможности восстановления?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="tree_context" value="{{ tree.id }}">
+            <button class="btn btn-sm btn-outline-danger">Удалить</button>
+        </form>
+        {% endif %}
+    </div>
+</article></div>
+{% else %}<p class="text-secondary">По этому запросу документов нет.</p>{% endfor %}
+</div>
+{% endblock %}

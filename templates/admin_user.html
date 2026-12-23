@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="{{ url_for('admin.dashboard') }}">← Пользователи</a>
+<h1 class="mt-3 text-break">{{ user.username }} · №{{ user.id }}</h1>
+<section class="card card-body mb-4">
+    <p>{{ user.email or 'Без почты' }} · {{ 'Заблокирован' if not user.is_active else 'Активен' if user.is_confirmed else 'Ждёт подтверждения' }}</p>
+    <form method="post" class="d-flex gap-2 flex-wrap">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if user.is_active and user.email %}
+        {% if not user.is_confirmed and user.confirmation_token %}
+        <button class="btn btn-outline-primary" name="action" value="confirm">Повторить письмо регистрации</button>
+        {% elif user.account and user.account.verified_email == user.email %}
+        <button class="btn btn-outline-primary" name="action" value="reset">Отправить ссылку для сброса пароля</button>
+        {% else %}<span>Для восстановления пароля нужно подтвердить почту в профиле.</span>{% endif %}
+        {% endif %}
+        {% if user.id not in config.SITE_ADMIN_IDS %}
+        <button class="btn btn-outline-danger" name="action" value="{{ 'block' if user.is_active else 'unblock' }}" onclick="return confirm('Изменить доступ пользователя и завершить все его сеансы?')">{{ 'Заблокировать' if user.is_active else 'Разблокировать' }}</button>
+        {% endif %}
+    </form>
+</section>
+<h2>Собственные деревья</h2>
+{% for tree in trees %}
+<details class="card card-body mb-3">
+    <summary>{{ tree.name }} · №{{ tree.id }} — передача прав</summary>
+    <form class="mt-3" action="{{ url_for('admin.transfer', uid=user.id, tree_id=tree.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="d-block mb-3">Логин нового владельца из числа участников<input class="form-control" name="username" required></label>
+        <label class="d-block mb-3"><input type="checkbox" name="confirm" value="yes" required> Подтверждаю передачу дерева вместе с закрытыми документами. Прежний владелец станет редактором. Приглашения и нерешённые запросы на слияние будут отменены.</label>
+        <button class="btn btn-outline-danger">Передать дерево</button>
+    </form>
+</details>
+{% else %}Собственных деревьев нет.{% endfor %}
+{% endblock %}

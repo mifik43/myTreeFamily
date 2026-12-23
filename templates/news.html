@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_family_forms.html" import context %}
+{% macro editor(post=None) %}
+<form method="post" class="mt-2">
+    {{ context(tree) }}
+    {% if post %}<input type="hidden" name="id" value="{{ post.id }}">{% endif %}
+    <label class="d-block mb-2">Заголовок<input class="form-control" name="title" value="{{ post.title or '' }}" required maxlength="160"></label>
+    <label class="d-block mb-2">Текст<textarea class="form-control" name="body" rows="4" required maxlength="8000">{{ post.body or '' }}</textarea></label>
+    <button class="btn btn-primary">{{ 'Сохранить' if post else 'Опубликовать' }}</button>
+    {% if post %}<button class="btn btn-outline-danger" formnovalidate name="action" value="delete" onclick="return confirm('Удалить новость?')">Удалить</button>{% endif %}
+</form>
+{% endmacro %}
+{% block content %}
+{% include "_family_nav.html" %}
+<h1>Семейные новости</h1>
+<p>Эту доску видят только участники дерева «{{ tree.name }}».</p>
+{% if full_access %}<details class="card card-body mb-3" {% if not posts.total %}open{% endif %}><summary>＋ Написать новость</summary>{{ editor() }}</details>{% endif %}
+{% for post in posts.items %}
+<article id="post-{{ post.id }}" class="card card-body mb-3 text-break">
+    <small class="text-secondary mb-2">{{ post.created_at.strftime('%d.%m.%Y') }} · {{ post.author.username }}</small>
+    <h2>{{ post.title }}</h2><p class="discussion-text">{{ post.body }}</p>
+    {% if full_access %}<details><summary>Изменить</summary>{{ editor(post) }}</details>{% endif %}
+</article>
+{% else %}<p>Новостей пока нет.</p>{% endfor %}
+{% if posts.has_prev %}<a class="me-3" href="{{ url_for('hub.news', page=posts.prev_num) }}">← Новее</a>{% endif %}
+{% if posts.has_next %}<a href="{{ url_for('hub.news', page=posts.next_num) }}">Ранее →</a>{% endif %}
+{% endblock %}

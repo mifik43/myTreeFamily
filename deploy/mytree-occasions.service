@@ -1,0 +1,9 @@
+[Unit]
+Description=Семейное древо — поздравления и напоминания
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/git/myTreeFamily
+ExecStart=%h/git/myTreeFamily/.venv/bin/python -m flask --app app occasions send
+UMask=0077
+NoNewPrivileges=true

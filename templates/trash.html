@@ -17,11 +17,15 @@
                 <td>{{ p.deleted_at.strftime('%d.%m.%Y %H:%M') }}</td>
                 <td>
                     <form method="POST" action="{{ url_for('person.restore_person', person_id=p.id) }}" style="display:inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button class="btn btn-sm btn-success">Восстановить</button>
                     </form>
+                    {% if tree.user_id == current_user.id %}
                     <form method="POST" action="{{ url_for('person.purge_person', person_id=p.id) }}" style="display:inline" onsubmit="return confirm('Удалить окончательно?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button class="btn btn-sm btn-danger">Удалить навсегда</button>
                     </form>
+                    {% endif %}
                 </td>
             </tr>
         {% endfor %}

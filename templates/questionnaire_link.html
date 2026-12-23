@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ссылка на семейную анкету №{{ item.id }}</h1>
+<section class="card card-body">
+    <h2>{{ item.person.full_name if item.person else 'Новая карточка' }}</h2>
+    <p>Передайте ссылку лично. Она действует до {{ item.expires_at|local_time }} и принимает один ответ без регистрации. Семейное дерево по ссылке недоступно.</p>
+    <label>Скопируйте ссылку сейчас. Повторно она не показывается.
+        <input class="form-control my-2" value="{{ link }}" id="survey-link" readonly onclick="this.select()">
+    </label>
+    <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" id="copy-link">Копировать ссылку</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('forms.index') }}">Анкеты и правки</a>
+    </div>
+    <p class="mt-2 mb-0" role="status" id="copy-status"></p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.querySelector('#copy-link').onclick = async () => {
+        const input = document.querySelector('#survey-link');
+        input.select();
+        const status = document.querySelector('#copy-status');
+        try {
+            await navigator.clipboard.writeText(input.value);
+            status.textContent = 'Ссылка скопирована.';
+        } catch { status.textContent = 'Ссылка выделена. Скопируйте её вручную.'; }
+    };
+</script>
+{% endblock %}

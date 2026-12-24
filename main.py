@@ -14,7 +14,7 @@ from flask_login import login_required, current_user
 from models import db, GraphPosition, Person, Marriage, MergeRequest
 from access import generate_invite
 from occasions import local_day
-from helpers import available_permissions, get_active_tree, get_active_persons
+from helpers import available_permissions, get_active_tree, get_active_persons, ensure_personal_tree
 from utils import apply_filters
 from merges import duplicate_pairs, related_requests
 import openpyxl
@@ -50,6 +50,17 @@ def switch_tree():
     if not any(p.tree_id == tree_id for p in available_permissions()):
         abort(403)
     session['active_tree_id'] = tree_id
+    return redirect(url_for('main.tree_detail'))
+
+
+@main_bp.post('/tree/personal')
+@login_required
+def personal_tree():
+    if not current_user.is_confirmed:
+        abort(403)
+    tree = ensure_personal_tree(current_user)
+    db.session.commit()
+    session['active_tree_id'] = tree.id
     return redirect(url_for('main.tree_detail'))
 
 

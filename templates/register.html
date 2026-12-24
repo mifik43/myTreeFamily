@@ -3,6 +3,8 @@
 <h1>Регистрация</h1>
 {% if invite_token %}
     <p>Вы присоединяетесь к дереву «{{ invite_tree }}» с правами «{{ role_names[invite.role] if invite else 'по приглашению' }}». Заполните логин и пароль (ФИО необязательно).</p>
+{% else %}
+    <p>Для нового аккаунта создаётся собственное закрытое дерево. Другие деревья доступны только по приглашению.</p>
 {% endif %}
 <form method="POST">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

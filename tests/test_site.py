@@ -304,6 +304,9 @@ class SiteTest(unittest.TestCase):
                                                     surname='Сомов', name='Пётр'), follow_redirects=True)
         self.assertIn('Отправка почты отключена', result.text)
         self.assertEqual(self.app.test_cli_runner().invoke(args=['confirm-user', 'new']).exit_code, 0)
+        # Registration has ended the previous CSRF session; a fresh login form is required.
+        self.assertEqual(client.post('/login', data=credentials).status_code, 400)
+        credentials['csrf_token'] = client.get('/login/session').json['csrf_token']
         self.assertIn('Сомов Пётр', client.post('/login', data=credentials, follow_redirects=True).text)
         self.assertEqual(client.post('/person/add').status_code, 400)
         self.assertEqual(client.post('/tree/import/gedcom').status_code, 400)
@@ -550,6 +553,14 @@ class SiteTest(unittest.TestCase):
             tree_context=3, surname='Чужой', name='Егор', gender='M')).status_code, 409)
         with self.app.app_context():
             TreePermission.query.filter_by(user_id=3).delete()
+            db.session.commit()
+        # Revoking all explicit grants cannot revoke a tree that the account
+        # itself owns, including trees imported without an owner grant.
+        self.assertIn('Дерево 3', self.editor.get('/tree').text)
+        self.assertEqual(self.editor.post('/tree/switch', data={'tree_id':2}).status_code, 403)
+        self.assertEqual(self.editor.get('/person/2').status_code, 404)
+        with self.app.app_context():
+            db.session.get(Tree, 3).user_id = 1
             db.session.commit()
         self.assertIn('Нет доступа к дереву', self.editor.get('/tree').text)
 

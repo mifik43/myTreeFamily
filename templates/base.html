@@ -71,6 +71,10 @@
                     <div class="dropdown-menu {{ 'dropdown-menu-end' if current_user.is_authenticated else '' }}">
                         {% if current_user.is_authenticated %}
                             <a class="dropdown-item" href="{{ url_for('auth.profile') }}">Профиль · {{ current_user.username|truncate(16, True, '…', 0) }}</a>
+                            <form method="post" action="{{ url_for('main.personal_tree') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="dropdown-item">Моё личное дерево</button>
+                            </form>
                             {% if mail_admin and role != 'owner' %}<a class="dropdown-item" href="{{ url_for('mailing.compose') }}">Почта</a>{% endif %}
                             {% if can_administer %}<a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">Управление</a>{% endif %}
                             <hr class="dropdown-divider">

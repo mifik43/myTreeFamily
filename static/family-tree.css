@@ -1,0 +1,39 @@
+.family-hierarchy{--family-card-width:270px;--family-card-height:126px;--family-border:#dce4ef;--family-surface:#fff;--family-panel:#f5f7fb;--family-text:#26354b;--family-muted:#63768d;--family-primary:#315eaa;--family-line:#657d9b;max-width:100%;min-width:0;color:var(--family-text);border:1px solid var(--family-border);border-radius:16px;background:var(--family-surface);overflow:hidden}
+.family-tree-toolbar{padding:18px 20px 12px;border-bottom:1px solid var(--family-border);background:var(--family-surface)}
+.family-tree-heading h2{font-size:clamp(1.25rem,3vw,1.65rem);margin:0 0 5px;font-weight:700}
+.family-tree-heading p,.family-tree-hint{margin:0 0 12px;color:var(--family-muted);font-size:.92rem}
+.family-tree-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}
+.family-zoom{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#familyZoomValue{font-size:.9rem;min-width:50px;text-align:center;font-variant-numeric:tabular-nums}
+.family-tool,.family-find-label select{font:inherit;color:var(--family-text);background:var(--family-surface);border:1px solid #b7c8dd;border-radius:9px;min-height:44px;padding:8px 12px}
+.family-tool{font-weight:600;cursor:pointer}.family-tool:disabled{opacity:.5;cursor:not-allowed}
+.family-tool:hover:not(:disabled){background:var(--family-panel)}
+.family-find-label{flex:0 1 360px;display:flex;flex-direction:column;gap:4px;font-size:.86rem;font-weight:600;color:var(--family-muted);max-width:100%}.family-find-label select{width:min(360px,100%);font-size:1rem}
+.family-tree-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.84rem;margin:10px 0;color:var(--family-muted)}
+.family-tree-legend span,.family-tree-legend label{display:flex;align-items:center;gap:7px}.family-tree-legend input{accent-color:var(--family-primary)}
+.family-legend-line{display:inline-block;width:28px;border-top:3px solid var(--family-line)}.family-legend-spouse{border-top:3px dashed #956b94}.family-legend-conflict{border-top:3px dashed #b98528}
+.family-tree-warning,.family-tree-empty{margin:14px;padding:12px;border-radius:10px;background:#fff2d6;color:#815119}
+.family-tree-empty{background:var(--family-panel);color:var(--family-muted)}
+.family-branches{padding:12px;display:grid;gap:16px;min-width:0}
+.family-branch{border:1px solid var(--family-border);border-radius:12px;overflow:hidden;background:var(--family-panel);min-width:0}
+.family-branch-header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;background:var(--family-surface);border-bottom:1px solid var(--family-border)}
+.family-branch-header h3{margin:0;font-size:1rem;font-weight:700}.family-branch-header span{color:var(--family-muted);font-size:.85rem}
+.family-viewport{max-width:100%;overflow:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-color:#b4c3d6 var(--family-panel);position:relative;background-image:radial-gradient(#bac7d844 1px, transparent 1px);background-size:18px 18px;padding:0}
+.family-stage-shell{position:relative;margin-inline:auto;min-width:0;min-height:0}
+.family-stage{position:absolute;inset:0 auto auto 0;transform-origin:top left;--gen-label-width:60px}
+.family-tree-svg{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:0}
+.family-generation{position:absolute;left:8px;max-width:62px;transform:translateY(-50%);white-space:normal;font-size:.66rem;font-weight:600;color:var(--family-muted);line-height:1.2;z-index:1}
+.family-person-card{position:absolute;display:flex;align-items:center;gap:12px;width:var(--family-card-width);height:var(--family-card-height);transform:translate(-50%,-50%);box-sizing:border-box;padding:14px 13px;border:1px solid #c8d5e6;border-radius:13px;background:var(--family-surface);color:var(--family-text)!important;text-decoration:none!important;box-shadow:0 3px 12px #203b5a15;z-index:2;overflow:hidden}
+.family-person-card:hover{border-color:var(--family-primary);box-shadow:0 4px 16px #2c57952a}
+.family-person-card:focus-visible,.family-tool:focus-visible,.family-find-label select:focus-visible,.family-viewport:focus-visible{outline:3px solid #387ada;outline-offset:3px}
+.family-person-card.family-highlight{outline:4px solid #387ada;outline-offset:3px;box-shadow:0 3px 18px #387ada44}
+.family-person-initial{flex:0 0 49px;width:49px;height:49px;display:grid;place-items:center;color:#315eaa;background:#e8effb;border-radius:50%;font-weight:700;font-size:1.45rem;text-transform:uppercase}
+.family-person-text{min-width:0;display:grid;gap:5px;width:100%}.family-person-text strong{font-size:.94rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.family-person-dates{font-size:.78rem;color:var(--family-muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.family-person-action{font-size:.72rem;color:var(--family-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.family-link-parent{fill:none;stroke:var(--family-line);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.family-link-spouse{fill:none;stroke:#956b94;stroke-width:2.7;stroke-dasharray:6 5;stroke-linecap:round;stroke-linejoin:round}
+.family-link-conflict{fill:none;stroke:#b98528;stroke-width:2.5;stroke-dasharray:3 5;stroke-linecap:round;stroke-linejoin:round}.family-link-other{fill:none;stroke:#a4a8b7;stroke-width:1.7;stroke-dasharray:3 5;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.family-hierarchy:not(.family-show-extra) .family-link-other{display:none}
+@media(max-width:600px){.family-tree-toolbar{padding:14px 12px 10px}.family-tree-controls{gap:9px}.family-find-label{width:100%;flex-basis:100%}.family-find-label select{width:100%}.family-branches{padding:6px;gap:10px}.family-branch-header{padding:10px}.family-tree-legend{gap:8px;display:grid}}
+[data-bs-theme="dark"] .family-hierarchy{--family-surface:#1f2937;--family-panel:#172131;--family-text:#e5eaf2;--family-muted:#aab8ca;--family-border:#354963;--family-primary:#9abcf7;--family-line:#8197b6}[data-bs-theme="dark"] .family-person-card{border-color:#43556e;box-shadow:0 3px 12px #0005}[data-bs-theme="dark"] .family-person-initial{background:#304661;color:#d4e4ff}[data-bs-theme="dark"] .family-tool,[data-bs-theme="dark"] .family-find-label select{border-color:#526b8b}[data-bs-theme="dark"] .family-tree-warning{background:#3d2c1b;color:#f5d399}[data-bs-theme="dark"] .family-tree-svg .family-link-spouse{stroke:#d7a9ce}

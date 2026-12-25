@@ -5,6 +5,7 @@ from itertools import combinations
 from flask import abort, url_for
 
 from family_tools import ancestors, blood_label, kinship, marriages_for
+from family_layout import family_layout
 from models import GraphPosition, Identity, Photo, SiblingLink, db
 from occasions import local_day
 
@@ -29,7 +30,7 @@ def branch_levels(people, root, direction):
     return levels
 
 
-def family_edges(tree_id, people):
+def family_edges(tree_id, people, *, inferred_siblings=True):
     edges = []
     by_parent = defaultdict(list)
     for person in people.values():
@@ -47,20 +48,24 @@ def family_edges(tree_id, people):
         edges.append({'kind': 'marriages', 'from': marriage.husband_id, 'to': marriage.wife_id,
                       'dashes': True, 'label': label, 'color': {'color': '#bd5d48'}})
 
-    siblings = set()
-    for group in by_parent.values():
-        siblings.update(combinations(sorted(set(group)), 2))
+    siblings, explicit_siblings = set(), set()
+    if inferred_siblings:
+        for group in by_parent.values():
+            siblings.update(combinations(sorted(set(group)), 2))
     links = SiblingLink.query.filter_by(tree_id=tree_id).filter(
         SiblingLink.person1_id.in_(people.keys()), SiblingLink.person2_id.in_(people.keys()))
     for link in links:
         if link.relation_type == 'sibling':
-            siblings.add(tuple(sorted((link.person1_id, link.person2_id))))
+            pair = tuple(sorted((link.person1_id, link.person2_id)))
+            siblings.add(pair)
+            explicit_siblings.add(pair)
         elif link.relation_type == 'godparent':
             edges.append({'kind': 'godparents', 'from': link.person1_id, 'to': link.person2_id,
                           'dashes': True, 'label': 'крёстный/крёстная', 'color': {'color': '#83569b'}})
     for left, right in sorted(siblings):
         edges.append({'kind': 'siblings', 'from': left, 'to': right, 'dashes': True,
-                      'label': 'брат/сестра', 'color': {'color': '#43833f'}})
+                      'label': 'брат/сестра', 'color': {'color': '#43833f'},
+                      'inferred': (left, right) not in explicit_siblings})
     return edges
 
 
@@ -92,6 +97,7 @@ def graph_nodes(people, levels, mode):
             'portrait': url_for('gallery.preview', photo_id=portraits[p.id], size='avatar')
                         if p.id in portraits else None,
             'age': age, 'relation': relation,
+            'birth_year': p.birth_year, 'death_year': p.death_year,
             'birth_date': p.birth_display if p.birth_year or p.birth_notes else '',
             'death_date': p.death_display if p.death_year or p.death_notes else '',
             'city': p.birth_city or '', 'gender': p.gender, 'surname': p.surname, 'generation': generation
@@ -129,8 +135,27 @@ def graph_data(tree, persons, user_id, args):
                 tree_id=tree.id, user_id=user_id).filter(GraphPosition.person_id.in_(people.keys()))}
         edges = family_edges(tree.id, people)
 
+    if mode == "path":
+        hierarchy = dict(positions={pid: dict(x=0, y=level * 210, generation=level, component=0)
+                                    for pid, level in levels.items()}, issues=0)
+    else:
+        hierarchy = family_layout(people, edges)
+        edges = hierarchy["edges"]
     nodes = graph_nodes(people, levels, mode)
     identity = db.session.get(Identity, (user_id, tree.id))
     mine = identity.person_id if identity and identity.person_id in people else None
     return dict(nodes=nodes, edges=edges, positions=positions, focus=focus, graph_mode=mode,
-                depth=depth, relation=relation, mine=mine, persons=list(people.values()))
+                depth=depth, relation=relation, mine=mine, persons=list(people.values()), hierarchy=hierarchy)
+
+
+def hierarchy_data(tree, persons):
+    """Read-only ordinary tree; avoid a quadratic clique of inferred siblings."""
+    people = {p.id: p for p in persons}
+    result = family_layout(people, family_edges(tree.id, people, inferred_siblings=False))
+    result['component_people'] = defaultdict(list)
+    for p in persons:
+        result['component_people'][result['positions'][p.id]['component']].append(p)
+    for group in result['component_people'].values():
+        group.sort(key=lambda p: (result['positions'][p.id]['generation'],
+                                  result['positions'][p.id]['x']))
+    return result

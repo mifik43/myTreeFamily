@@ -1,0 +1,83 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='family-tree.css') }}">
+<section class="family-hierarchy" id="familyHierarchy" aria-label="Семейное дерево по поколениям">
+    <div class="family-tree-toolbar">
+        <div class="family-tree-heading">
+            <h2>Семейное дерево</h2>
+            <p>Старшие поколения сверху, младшие снизу. Каждая персона показана только один раз.</p>
+        </div>
+        {% if persons and hierarchy.components %}
+        <div class="family-tree-controls">
+            <div class="family-zoom" role="group" aria-label="Масштаб дерева">
+                <button type="button" class="family-tool" id="familyZoomOut" aria-label="Уменьшить масштаб">−</button>
+                <span id="familyZoomValue" aria-live="polite">100%</span>
+                <button type="button" class="family-tool" id="familyZoomIn" aria-label="Увеличить масштаб">＋</button>
+                <button type="button" class="family-tool" id="familyFit">По ширине</button>
+            </div>
+            <label class="family-find-label">Найти персону
+                <select id="familyFind">
+                    <option value="">Выберите человека</option>
+                    {% for p in persons if p.id in hierarchy.positions %}
+                    <option value="{{ p.id }}">{{ p.full_name }}{% if p.birth_year %} · {{ p.birth_year }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="button" id="familyFindButton" class="family-tool" disabled>Показать</button>
+        </div>
+        <div class="family-tree-legend" aria-label="Условные обозначения">
+            <span><i class="family-legend-line family-legend-parent" aria-hidden="true"></i> Родители → дети</span>
+            <span><i class="family-legend-line family-legend-spouse" aria-hidden="true"></i> Супруги</span>
+            {% if hierarchy.issues %}<span><i class="family-legend-line family-legend-conflict" aria-hidden="true"></i> Связь требует проверки</span>{% endif %}
+            <label><input id="familyExtraLinks" type="checkbox"> Отдельно заданные связи внутри ветви (братья, сёстры, крёстные)</label>
+        </div>
+        <p class="family-tree-hint">Прокручивайте схему по горизонтали или меняйте масштаб. Нажмите на карточку, чтобы открыть страницу человека.</p>
+        {% endif %}
+    </div>
+    {% if hierarchy.issues %}
+    <p class="family-tree-warning" role="status">Некоторые связи не удалось однозначно расположить по поколениям. Проверьте связи родителей, если порядок кажется неправильным.</p>
+    {% endif %}
+    {% if not persons or not hierarchy.components %}
+    <div class="family-tree-empty">Нет персон для отображения. Добавьте человека или измените фильтры.</div>
+    {% else %}
+    <div id="familyBranches" class="family-branches">
+        {% for component in hierarchy.components %}
+        {% set width = component.max_x - component.min_x + 410 %}
+        {% set height = component.max_y - component.min_y + 180 %}
+        <section class="family-branch" data-component="{{ component.index }}" aria-label="Ветвь {{ loop.index }}">
+            <header class="family-branch-header">
+                <h3>Ветвь {{ loop.index }}</h3>
+                <span>Персон: {{ component.size }}</span>
+            </header>
+            <div class="family-viewport" tabindex="0" aria-label="Схема ветви {{ loop.index }}. Прокрутка">
+                <div class="family-stage-shell" style="width:{{ width }}px;height:{{ height }}px">
+                    <div class="family-stage" data-width="{{ width }}" data-height="{{ height }}" style="width:{{ width }}px;height:{{ height }}px">
+                        <svg class="family-tree-svg" viewBox="0 0 {{ width }} {{ height }}" width="{{ width }}" height="{{ height }}" aria-hidden="true"></svg>
+                        {% set generations = namespace(previous=none) %}
+                        {% for person in hierarchy.component_people[component.index] %}
+                        {% set position = hierarchy.positions.get(person.id) %}
+                        {% if position and position.component == component.index %}
+                        {% set cx = position.x - component.min_x + 205 %}
+                        {% set cy = position.y - component.min_y + 90 %}
+                        {% if position.generation != generations.previous %}
+                        {% set generations.previous = position.generation %}
+                        <span class="family-generation" data-generation="{{ position.generation }}" style="top:{{ cy }}px">Поколение<br><strong>{{ position.generation + 1 }}</strong></span>
+                        {% endif %}
+                        <a id="familyPerson-{{ person.id }}" class="family-person-card" data-person-id="{{ person.id }}" data-x="{{ cx }}" data-y="{{ cy }}" data-generation="{{ position.generation }}" style="left:{{ cx }}px;top:{{ cy }}px" href="{{ url_for('person.person_detail', person_id=person.id) }}">
+                            <span class="family-person-initial" aria-hidden="true">{{ (person.name or '?')[:1] }}{{ (person.surname or '')[:1] }}</span>
+                            <span class="family-person-text">
+                                <strong title="{{ person.full_name }}">{{ person.full_name }}</strong>
+                                <span class="family-person-dates">{{ person.birth_display }}{% if person.death_year or person.death_notes %} – {{ person.death_display }}{% endif %}</span>
+                                <span class="family-person-action">Открыть профиль →</span>
+                            </span>
+                        </a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endfor %}
+    </div>
+    <script type="application/json" id="familyHierarchyData">{{ hierarchy.edges|tojson }}</script>
+    <script src="{{ url_for('static', filename='family-tree.js') }}" defer></script>
+    {% endif %}
+</section>

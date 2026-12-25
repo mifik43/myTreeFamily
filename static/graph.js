@@ -1,23 +1,18 @@
-const personalLayout = graph.mode === 'all';
-function initialPositions() {
-    if (personalLayout) {
-        let local = {};
-        try {
-            local = JSON.parse(localStorage.getItem(graph.key)) || {};
-        } catch { /* Хранилище браузера отключено или повреждено. */ }
-        return {...local, ...graph.positions};
-    }
-    const rows = new Map();
-    for (const node of graph.nodes) {
-        if (!rows.has(node.generation)) rows.set(node.generation, []);
-        rows.get(node.generation).push(node.id);
-    }
+const wholeGraph = graph.mode === 'all';
+let personalLayout = false; // Hierarchy is the default, never overwritten by old saved pins.
+const hierarchyPositions = graph.hierarchy;
+let manualPositions = {};
+if (wholeGraph) {
+    try { manualPositions = JSON.parse(localStorage.getItem(graph.key)) || {}; } catch {}
+    manualPositions = {...manualPositions, ...graph.positions};
+}
+function initialPositions(manual = false) {
     const coords = {};
-    for (const [generation, ids] of rows) {
-        const y = generation * (graph.mode === 'ancestors' ? -170 : 170);
-        ids.forEach((id, i) => {
-            coords[id] = {x: (i - (ids.length - 1) / 2) * 295, y};
-        });
+    for (const p of graph.nodes) {
+        const saved = manual && manualPositions[p.id];
+        const point = saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)
+            ? saved : hierarchyPositions[p.id];
+        coords[p.id] = {x: point.x, y: point.y};
     }
     return coords;
 }
@@ -51,8 +46,10 @@ function appearance(p) {
     const detailed = detailsButton.getAttribute('aria-pressed') === 'true';
     const dates = p.death_date ? (p.birth_date || '?') + ' – ' + p.death_date : p.birth_date;
     const age = ageText(p.age);
-    const label = [p.full_name, [p.relation, p.death_date && age ? '† ' + age : age].filter(Boolean).join(' · ')];
-    if (detailed) label.push(dates, p.city);
+    const short = (value, max) => value.length > max ? value.slice(0, max - 1) + '…' : value;
+    const years = [p.birth_year || (p.birth_date ? '?' : ''), p.death_year || (p.death_date ? '?' : '')].filter(Boolean).join(' – ');
+    const label = [short(p.full_name, 80), [!detailed && years, p.relation, p.death_date && age ? '† ' + age : age].filter(Boolean).join(' · ')];
+    if (detailed) label.push(short(dates, 48), short(p.city, 40));
     if (folded.has(p.id)) label.push('＋ Ветвь свёрнута');
     const fill = print ? '#fff' : p.gender === 'M' ? '#e5f3ee' : '#fff1df';
     return {
@@ -139,20 +136,90 @@ const nodes = new vis.DataSet(graph.nodes.map(node => {
     }
     return style;
 }));
-const edges = new vis.DataSet(graph.edges.map((edge, id) => ({...edge, id})));
+const edges = new vis.DataSet(graph.edges.map((edge, id) => {
+    const title = document.createElement('span');
+    title.textContent = edge.label + (edge.layout_conflict ? ' · Проверьте связь родителей' : '');
+    return {...edge, id, label: graph.mode === 'path' ? edge.label : '', title,
+        smooth: edge.kind === 'parents' && !edge.layout_conflict
+            ? {type: 'cubicBezier', forceDirection: 'vertical', roundness: .48}
+            : false, dashes: edge.layout_conflict || edge.dashes || false};
+}));
+// In the automatic compact diagram, siblings with the same parents share
+// one horizontal family connector. The actual edges are retained in the data
+// for selection, relationship filters, details/manual view and export.
+const connectorGroups = new Map();
+const incomingEdges = new Map();
+graph.edges.forEach((edge, id) => {
+    if (edge.kind !== 'parents' || edge.layout_conflict) return;
+    if (!incomingEdges.has(edge.to)) incomingEdges.set(edge.to, []);
+    incomingEdges.get(edge.to).push({edge, id});
+});
+for (const [child, links] of incomingEdges) {
+    const target = hierarchyPositions[child];
+    const parentIds = [...new Set(links.map(item => item.edge.from))].sort((a,b) => a-b);
+    if (!parentIds.every(id => hierarchyPositions[id].component === target.component &&
+        hierarchyPositions[id].generation + 1 === target.generation)) continue;
+    const key = parentIds.join(',');
+    if (!connectorGroups.has(key)) connectorGroups.set(key, []);
+    connectorGroups.get(key).push(...links.map(item => item.id));
+}
+const groupedEdges = new Map();
+for (const [key, ids] of connectorGroups) {
+    if (ids.length > 1) for (const id of ids) groupedEdges.set(id, key);
+}
+function drawFamilyConnectors(ctx, chart, visibleEdges) {
+    const groups = new Map();
+    for (const edge of visibleEdges) {
+        if (!edge.sharedConnector || edge.hidden) continue;
+        const key = edge.sharedConnector;
+        if (!groups.has(key)) groups.set(key, {parents: new Set(), children: new Set(), color: edge.color.color});
+        groups.get(key).parents.add(edge.from);
+        groups.get(key).children.add(edge.to);
+    }
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (const group of groups.values()) {
+        const toPoint = id => {
+            const box = chart.getBoundingBox(id);
+            return {x:(box.left + box.right)/2, top:box.top, bottom:box.bottom};
+        };
+        const ps = [...group.parents].map(toPoint), cs = [...group.children].map(toPoint);
+        const lower = Math.max(...ps.map(p => p.bottom)), upper = Math.min(...cs.map(p => p.top));
+        if (upper <= lower) continue;
+        const y = (lower + upper)/2;
+        const xs = [...ps, ...cs].map(p => p.x);
+        ctx.strokeStyle = ctx.fillStyle = group.color;
+        ctx.beginPath();
+        ctx.moveTo(Math.min(...xs), y);
+        ctx.lineTo(Math.max(...xs), y);
+        for (const p of ps) { ctx.moveTo(p.x, p.bottom); ctx.lineTo(p.x, y); }
+        for (const p of cs) { ctx.moveTo(p.x, y); ctx.lineTo(p.x, p.top - 5); }
+        ctx.stroke();
+        for (const p of cs) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.top);
+            ctx.lineTo(p.x - 4.5, p.top - 8);
+            ctx.lineTo(p.x + 4.5, p.top - 8);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+    ctx.restore();
+}
+
 const graphStyle = {
     nodes: {shape: 'box', shapeProperties: {borderRadius: 9},
         borderWidth: 1.5, borderWidthSelected: 3, font: {size: 16, color: '#183d36'}},
     edges: {font: {size: 12, align: 'middle', color: '#183d36', strokeColor: '#f5f7f4', strokeWidth: 5},
-        color: '#71978a', width: 1.6, smooth: personalLayout ? {type: 'continuous', roundness: .2}
-            : {type: 'cubicBezier', forceDirection: 'vertical', roundness: .55}}
+        color: '#71978a', width: 1.6, smooth: false}
 };
 const network = new vis.Network(document.querySelector('#mynetwork'), {nodes, edges}, {
     ...graphStyle,
-    layout: {improvedLayout: !graph.nodes.some(node => positions[node.id])},
-    interaction: {hover: true, tooltipDelay: 200},
-    physics: {enabled: personalLayout, barnesHut: {springLength: 245, avoidOverlap: 0.8},
-        stabilization: {iterations: 250}}
+    layout: {improvedLayout: false},
+    interaction: {hover: true, tooltipDelay: 200, dragNodes: false},
+    physics: false
 });
 const layoutStatus = document.querySelector('#layout-status');
 let saving = Promise.resolve();
@@ -188,14 +255,34 @@ function pin(ids) {
     const coords = network.getPositions(ids);
     const changes = ids.map(id => ({id, ...coords[id]}));
     nodes.update(changes.map(item => ({...item, physics: false})));
-    for (const item of changes) pending.set(item.id, item);
+    for (const item of changes) {
+        manualPositions[item.id] = {x: item.x, y: item.y};
+        pending.set(item.id, item);
+    }
     persist();
 }
-if (personalLayout) {
+if (wholeGraph) {
+    const layoutPicker = document.querySelector('#graph-layout');
+    const actions = document.querySelector('#layout-actions');
+    const help = document.querySelector('#layout-help');
+    layoutPicker.value = 'hierarchy';
+    layoutPicker.onchange = () => {
+        personalLayout = layoutPicker.value === 'manual';
+        actions.hidden = !personalLayout;
+        help.textContent = personalLayout
+            ? 'Ручная раскладка: перетащите карточку, чтобы сохранить её положение.'
+            : 'По поколениям: предки сверху, потомки ниже. Ваши ручные позиции не изменяются.';
+        const coords = initialPositions(personalLayout);
+        nodes.update(graph.nodes.map(p => ({id: p.id, ...coords[p.id], physics: false})));
+        network.setOptions({interaction: {dragNodes: personalLayout}});
+        filterEdges();
+        network.redraw();
+        fitVisible();
+    };
     network.on('dragEnd', event => {
-        if (event.nodes.length) pin(event.nodes);
+        if (personalLayout && event.nodes.length) pin(event.nodes);
     });
-    document.querySelector('#save-positions').onclick = () => pin(visibleIds());
+    document.querySelector('#save-positions').onclick = () => { if (personalLayout) pin(visibleIds()); };
     document.querySelector('#reset-positions').onclick = function () {
         if (!confirm('Сбросить ваши позиции для всего дерева на всех устройствах?')) return;
         this.disabled = true;
@@ -208,6 +295,7 @@ function visibleIds() {
 function fitVisible(animation = false) {
     network.fit({nodes: visibleIds(), animation});
 }
+network.on('beforeDrawing', ctx => drawFamilyConnectors(ctx, network, edges.get()));
 network.on('afterDrawing', ctx => decorateCards(ctx, network, visibleIds(), themePicker.value === 'portraits', ancestors));
 document.querySelector('#fit-graph').onclick = () => fitVisible(true);
 network.on('doubleClick', event => {
@@ -217,10 +305,17 @@ network.on('doubleClick', event => {
 const connections = document.querySelector('#connections');
 function filterEdges() {
     edges.update(graph.edges.map((edge, id) => {
-        const hidden = hiddenPeople.has(edge.from) || hiddenPeople.has(edge.to) ||
-            (!!connections?.value && connections.value !== edge.kind);
-        const color = themePicker.value === 'print' ? '#444' : edge.color?.color || '#71978a';
-        return {id, hidden, physics: !hidden, color: {color}};
+        const filter = connections?.value || '';
+        const visibleKind = !filter || (filter === 'family'
+            ? ['parents', 'marriages'].includes(edge.kind) : filter === edge.kind);
+        const hidden = hiddenPeople.has(edge.from) || hiddenPeople.has(edge.to) || !visibleKind;
+        const color = edge.layout_conflict ? '#c87825' : themePicker.value === 'print'
+            ? '#444' : edge.color?.color || '#71978a';
+        const showLabel = graph.mode === 'path' || detailsButton.getAttribute('aria-pressed') === 'true'
+            || (filter && filter !== 'family' && filter !== 'parents');
+        const shared = !personalLayout && !showLabel && groupedEdges.get(id);
+        return {id, hidden, physics: false, color: {color, opacity: shared ? 0 : 1},
+            sharedConnector: shared || null, label: showLabel ? edge.label : ''};
     }));
 }
 function restyle() {
@@ -262,7 +357,7 @@ function updateSelection(id) {
         foldButton.hidden = !direction.has(id);
         foldButton.textContent = folded.has(id) ? 'Развернуть ветвь' : 'Свернуть ветвь';
         unfoldButton.hidden = !folded.size;
-        if (personalLayout) document.querySelector('#save-positions').textContent =
+        if (wholeGraph) document.querySelector('#save-positions').textContent =
             folded.size ? 'Закрепить видимые' : 'Закрепить все';
     }
     const status = [];
@@ -272,7 +367,7 @@ function updateSelection(id) {
     network.redraw();
 }
 function applyFolds(id) {
-    if (personalLayout) {
+    if (wholeGraph) {
         hiddenPeople = new Set();
         for (const root of folded) {
             for (const child of reachable([root], children)) {
@@ -328,12 +423,10 @@ network.on('click', event => pickPerson(event.nodes[0], false));
 picker.onchange = () => pickPerson(Number(picker.value), true);
 const findMe = document.querySelector('#find-me');
 if (findMe) findMe.onclick = () => pickPerson(Number(findMe.dataset.id), true);
-if (graph.focus) {
-    pickPerson(graph.focus, personalLayout);
-    if (personalLayout) network.once('stabilized', () => {
-        if (Number(picker.value) === graph.focus) pickPerson(graph.focus, true);
-    });
-}
+requestAnimationFrame(() => {
+    if (graph.focus) pickPerson(graph.focus, true);
+    else fitVisible();
+});
 
 function zoomBy(factor) {
     network.moveTo({scale: Math.min(4, Math.max(.02, network.getScale() * factor)),

@@ -1,0 +1,66 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: family-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: ci_test
+          POSTGRES_PASSWORD: ci_test_only
+          POSTGRES_DB: family_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_test -d family_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      SECRET_KEY: ci-only-not-for-deployment
+      MAIL_SUPPRESS_SEND: "true"
+      DATABASE_URL: sqlite://
+      FAMILY_TEST_POSTGRES_URI: postgresql+psycopg2://ci_test:ci_test_only@127.0.0.1:5432/family_test_db
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /requirements.txt
+            /tests/
+            /templates/
+            /migrations/
+            /fonts/
+            /static/*.js
+            /static/*.css
+            /static/manifest.json
+            /static/vendor/
+            /static/icons/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install audio validation dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffprobe -version
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests
+      - name: Install Chromium for password reset regression
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Real HTTPS password reset regression (synthetic mail and DB)
+        run: python tests/browser_password_reset.py

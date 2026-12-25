@@ -2,7 +2,11 @@
 {% block content %}
 <div class="card card-body">
     <h1>Нет доступа к дереву</h1>
-    <p>Попросите владельца прислать новое приглашение. Чтобы открыть личное дерево, войдите в свой аккаунт повторно.</p>
-    <a class="btn btn-primary align-self-start" href="{{ url_for('auth.logout') }}">Выйти из аккаунта</a>
+    <p>Попросите владельца прислать новое приглашение или создайте собственное закрытое дерево.</p>
+    <form method="post" action="{{ url_for('main.personal_tree') }}" class="mb-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary">Открыть или создать личное дерево</button>
+    </form>
+    <a class="btn btn-outline-secondary align-self-start" href="{{ url_for('auth.logout') }}">Выйти из аккаунта</a>
 </div>
 {% endblock %}

@@ -5,7 +5,7 @@ from hub import dashboard
 from quality import completeness, problems
 from datetime import date
 from family_tools import MONTHS, family_events, kinship, marriages_for
-from family_graph import graph_data
+from family_graph import graph_data, hierarchy_data
 from gedcom import dump_tree, load_tree
 from flask import (Blueprint, render_template, redirect, url_for, request,
                    abort, session, flash, send_file)
@@ -114,7 +114,11 @@ def tree_detail():
         common_params.update(graph_data(tree, persons, current_user.id, request.args))
         return render_template('tree_detail.html', view='tree', **common_params)
 
-    if view in ('list', 'tree_view'):
+    if view == 'tree_view':
+        common_params['hierarchy'] = hierarchy_data(tree, persons)
+        return render_template('tree_detail.html', view=view, **common_params)
+
+    if view == 'list':
         # Строим дерево из результатов фильтра, не загружая детей по одному.
         children = {p.id: [] for p in persons}
         roots = []

@@ -6,7 +6,7 @@ async function graphPng() {
     const highlighted = new Set(ancestors);
     const points = network.getPositions(ids);
     const drawn = nodes.get(ids).map(({title, ...node}) => ({...node, ...points[node.id]}));
-    const lines = edges.get().filter(edge => !edge.hidden);
+    const lines = edges.get().filter(edge => !edge.hidden).map(({title, ...edge}) => edge);
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     for (const id of ids) {
         const box = network.getBoundingBox(id);
@@ -57,6 +57,7 @@ async function graphPng() {
         copy = new vis.Network(stage, {
             nodes: drawn, edges: lines
         }, {...graphStyle, autoResize: false, physics: false, layout: {improvedLayout: false}});
+        copy.on('beforeDrawing', context => drawFamilyConnectors(context, copy, lines));
         copy.on('afterDrawing', context => decorateCards(context, copy, ids, withPortraits, highlighted));
         copy.moveTo({position: {x: (left + right) / 2, y: (top + bottom) / 2}, scale: scale / ratio});
         copy.redraw();

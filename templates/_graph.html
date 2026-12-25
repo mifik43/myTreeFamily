@@ -58,26 +58,33 @@
             </select>
             {% if not chain %}
             <select class="form-select form-select-sm w-auto me-auto" id="connections" aria-label="Вид связей">
-                <option value="">Все связи</option>
+                <option value="family" {% if normal %}selected{% endif %}>Родители и браки</option>
                 <option value="parents" {% if not normal %}selected{% endif %}>Родители и дети</option>
+                <option value="">Все связи</option>
                 <option value="marriages">Браки</option>
                 <option value="siblings">Братья и сёстры</option>
                 <option value="godparents">Крёстные</option>
             </select>
             {% endif %}
             {% if normal %}
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#layout-actions" aria-expanded="false" aria-controls="layout-actions">Расположение</button>
-            <div class="collapse" id="layout-actions">
-            <button class="btn btn-sm btn-outline-secondary" id="save-positions">Закрепить все</button>
-            <button class="btn btn-sm btn-outline-secondary" id="reset-positions">Сбросить расположение</button>
-            </div>
+            <select class="form-select form-select-sm w-auto" id="graph-layout" aria-label="Расположение графа">
+                <option value="hierarchy">По поколениям</option>
+                <option value="manual">Моя раскладка</option>
+            </select>
+            <div id="layout-actions" hidden><div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-sm btn-outline-secondary" id="save-positions">Закрепить все</button>
+                <button class="btn btn-sm btn-outline-secondary" id="reset-positions">Сбросить ручную раскладку</button>
+            </div></div>
             {% else %}
             <a class="small" href="{{ url_for('main.tree_detail', view='tree', focus=focus, _anchor='graph-panel') }}">Вернуться к общему графу</a>
             {% endif %}
         </div>
         <div class="small text-secondary mt-2">
-            {% if normal %}Перетащите карточку, чтобы сохранить её положение. Двойной щелчок открывает карточку.
-            {% else %}Здесь можно двигать карточки. Раскладка общего графа сохранится без изменений.{% endif %}
+            <span id="layout-help">{% if chain %}Связь показана в порядке родственного пути.
+            {% else %}По поколениям: предки сверху, потомки ниже. {% if normal %}Ваши ручные позиции не изменяются.{% endif %}{% endif %}</span>
+            Двойной щелчок открывает карточку.
+            {% if not chain %}<span class="d-block mt-1">Сплошная стрелка — родитель и ребёнок · пунктир — брак. Поколение определяется связями, а не только датой рождения.</span>{% endif %}
+            {% if hierarchy.issues %}<span class="d-block text-warning-emphasis" role="status">Найдено противоречивых связей родителей: {{ hierarchy.issues }}. Они выделены оранжевым, данные не изменены. <a href="{{ url_for('main.check_tree') }}">Проверить дерево</a>.</span>{% endif %}
             <span id="branch-status" role="status"></span>
             <strong id="layout-status" role="status"></strong>
             <strong id="export-status" role="status"></strong>

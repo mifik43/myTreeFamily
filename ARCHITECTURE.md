@@ -1,6 +1,6 @@
 # Архитектура и безопасный вход
 
-Приложение использует Flask (фабрика `app:create_app()`), Flask-Login, Flask-WTF, SQLAlchemy и Flask-Migrate. Для разработки используется SQLite; PostgreSQL задаётся через `DATABASE_URL`. Почта и публичный HTTPS-адрес настраиваются окружением. Основной вход — `python app.py` или `gunicorn 'app:create_app()'`; старый `app1.py` теперь запускает ту же фабрику вместо независимого приложения.
+Приложение использует Flask (фабрика `app:create_app()`), Flask-Login, Flask-WTF, SQLAlchemy и Flask-Migrate. Для разработки используется SQLite; PostgreSQL задаётся через `DATABASE_URL`. Почта и публичный HTTPS-адрес настраиваются окружением. Основной вход — `python app.py` или `gunicorn 'app:create_app()'`.
 
 - `User` и `Account` — учётные записи, сеансы, подтверждение почты и восстановление доступа.
 - `Tree.user_id` — авторитетный владелец дерева. `TreePermission` — явно предоставленные права другим аккаунтам; `Person.tree_id` привязывает данные к конкретному дереву. `helpers.py` и `access.py` определяют разрешённые деревья, активный контекст и роли; специализированные blueprints должны проверять права на конкретные записи и вложения.

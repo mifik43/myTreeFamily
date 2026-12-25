@@ -4,12 +4,11 @@
 и аналогично для смерти.
 После успешного переноса старые колонки можно удалить (см. инструкцию).
 """
-import os
-from app1 import app, db
-from models import Person
+from app import create_app
+from models import Person, db
 
 def migrate():
-    with app.app_context():
+    with create_app().app_context():
         # Добавляем новые колонки, если их ещё нет (сырой SQL)
         # Для SQLite синтаксис ADD COLUMN IF NOT EXISTS не поддерживается,
         # поэтому используем try/except или проверяем через inspector.

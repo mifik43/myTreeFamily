@@ -170,8 +170,10 @@
             </tbody>
         </table>
     </div>
-{% elif view in ('list','tree_view') %}
-    {% set cards = view == 'tree_view' %}
+{% elif view == 'tree_view' %}
+    {% include "_hierarchy.html" %}
+{% elif view == 'list' %}
+    {% set cards = false %}
     {% macro branch(person, path) %}
         <div class="{{ 'tree-level' if cards else 'branch' }}">
             <a class="{{ 'tree-card' if cards else '' }}" href="{{ url_for('person.person_detail', person_id=person.id) }}">
@@ -230,6 +232,7 @@
     const graph = {
         nodes: {{ nodes|tojson }}, edges: {{ edges|tojson }},
         positions: {{ positions|tojson }}, tree: {{ tree.id }},
+        hierarchy: {{ hierarchy.positions|tojson }}, issues: {{ hierarchy.issues|tojson }},
         mode: {{ graph_mode|default('all')|tojson }}, focus: {{ focus|default(none)|tojson }}, name: {{ tree.name|tojson }},
         save: {{ url_for('main.save_positions')|tojson }},
         key: "graphPositions_{{ current_user.id }}_{{ tree.id }}",

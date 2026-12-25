@@ -44,6 +44,7 @@ jobs:
             /fonts/
             /static/*.js
             /static/*.css
+            /static/manifest.json
             /static/vendor/
             /static/icons/
       - uses: actions/setup-python@v5
@@ -57,3 +58,9 @@ jobs:
           ffprobe -version
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q tests
+      - name: Install Chromium for password reset regression
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Real HTTPS password reset regression (synthetic mail and DB)
+        run: python tests/browser_password_reset.py

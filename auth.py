@@ -13,21 +13,56 @@ from activity import log_event
 from access import consume_invite
 from accounts import account_for
 from occasions import PREFERENCES, profile_options
-from helpers import ROLE_NAMES, available_permissions
+from helpers import ROLE_NAMES, available_permissions, ensure_personal_tree
 
 auth_bp = Blueprint('auth', __name__)
 
 
+def user_reference_columns():
+    """Include every declared user FK, including legacy owner/grant/actor rows."""
+    return [column for table in db.metadata.tables.values() for column in table.columns
+            if any(fk.target_fullname == 'user.id' for fk in column.foreign_keys)]
+
+
 def reserve_legacy_ids(user):
-    """SQLite может повторно выдать ID, на который ещё ссылаются старые данные."""
-    if db.engine.dialect.name != 'sqlite':
-        return
-    columns = (Tree.user_id, TreePermission.user_id, MergeRequest.requester_id, AuditLog.user_id, Comment.user_id)
+    """Never reuse an ID still referenced by an older account.
+
+    Legacy SQLite imports could contain orphan rows. PostgreSQL restores can
+    also leave the user sequence behind existing IDs. Advance it only forward
+    while holding the user-table writer lock; never reassign existing rows.
+    """
+    dialect = db.engine.dialect.name
+    if dialect == 'postgresql':
+        db.session.execute(db.text('LOCK TABLE "user" IN SHARE ROW EXCLUSIVE MODE'))
+    columns = user_reference_columns()
     refs = db.union_all(*(db.select(db.func.max(col).label('uid')) for col in columns)).subquery()
     max_ref = db.session.scalar(db.select(db.func.max(refs.c.uid))) or 0
     max_id = db.session.scalar(db.select(db.func.max(User.id))) or 0
-    if max_ref > max_id:
-        user.id = max_ref + 1
+    high = max(max_ref, max_id)
+    if dialect == 'sqlite' and max_ref > max_id:
+        user.id = high + 1
+    elif dialect == 'postgresql':
+        seq = db.session.scalar(db.text("SELECT pg_get_serial_sequence('\"user\"', 'id')"))
+        if seq:
+            candidate = db.session.scalar(db.text('SELECT nextval(CAST(:seq AS regclass))'), {'seq': seq})
+            if candidate <= high:
+                candidate = high + 1
+                db.session.scalar(db.text('SELECT setval(CAST(:seq AS regclass), :uid, true)'),
+                                  {'seq': seq, 'uid': candidate})
+            user.id = candidate
+
+
+def has_legacy_references(uid):
+    """Final fail-closed check before creating an account, tree or permission."""
+    checks = [db.exists(db.select(col).where(col == uid)) for col in user_reference_columns()]
+    return bool(db.session.scalar(db.select(db.or_(*checks))))
+
+
+def clear_login_session():
+    # Keep neither the previous user, their active tree, nor their CSRF token.
+    # logout_user clears a legacy remember cookie if present.
+    session.clear()
+    logout_user()
 
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
@@ -83,20 +118,22 @@ def register():
             flash('Не удалось создать учётную запись. Проверьте логин и почту, затем повторите попытку.', 'warning')
             return render_template('register.html', invite_token=invite_token)
 
+        if has_legacy_references(user.id):
+            db.session.rollback()
+            current_app.logger.warning('Refused registration: allocated account ID still has legacy references.')
+            flash('Не удалось безопасно создать учётную запись. Обратитесь к администратору.', 'warning')
+            return render_template('register.html', invite_token=invite_token), 409
+
+        account_for(user).session_key = secrets.token_urlsafe(24)
         if invite:
             consume_invite(invite, user.id)
-            db.session.commit()
         else:
-            tree = Tree(name=f'Род {surname}' if surname else 'Моё дерево', user_id=user.id)
-            db.session.add(tree)
-            db.session.flush()
-            tp = TreePermission(user_id=user.id, tree_id=tree.id, role='owner')
-            db.session.add(tp)
-            if surname and name:
-                person = Person(tree_id=tree.id, surname=surname, name=name, gender=gender,
-                                patronymic=patronymic, maiden_name=maiden_name)
-                db.session.add(person)
-            db.session.commit()
+            ensure_personal_tree(user)
+        db.session.commit()
+
+        # Registering another account in the same browser must not leave the
+        # previous account's tree accessible to the new registrant.
+        clear_login_session()
 
         if current_app.config['MAIL_SUPPRESS_SEND']:
             flash('Регистрация завершена. Отправка почты отключена. Для входа обратитесь к администратору за подтверждением.', 'info')
@@ -127,6 +164,8 @@ def confirm_email(token):
     for permission in user.tree_permissions:
         if permission.tree and permission.tree.user_id != user.id and permission.role in ROLE_NAMES:
             notify_join(permission.tree, user)
+    if current_user.is_authenticated and current_user.id != user.id:
+        clear_login_session()
     flash('Ваш email подтверждён! Теперь вы можете войти.', 'success')
     return redirect(url_for('auth.login'))
 
@@ -147,19 +186,19 @@ def login():
             if not user.is_confirmed:
                 flash('Ваш email ещё не подтверждён. Проверьте почту или запросите новое подтверждение.', 'warning')
                 return render_template('login.html')
-            account_for(user).last_seen = utc_now()
+            account = account_for(user)
+            account.last_seen = utc_now()
+            if not account.session_key:
+                account.session_key = secrets.token_urlsafe(24)
             log_event(None, 'login', 'Успешный вход', actor=user.id)
             db.session.commit()
+            clear_login_session()
             login_user(user)
             perm = next(iter(available_permissions()), None)
             if perm:
                 session['active_tree_id'] = perm.tree_id
             else:
-                tree = Tree(name='Моё дерево', user_id=user.id)
-                db.session.add(tree)
-                db.session.flush()
-                tp = TreePermission(user_id=user.id, tree_id=tree.id, role='owner')
-                db.session.add(tp)
+                tree = ensure_personal_tree(user)
                 db.session.commit()
                 session['active_tree_id'] = tree.id
             token = request.args.get('invite')
@@ -177,8 +216,7 @@ def login():
 @auth_bp.route('/logout')
 @login_required
 def logout():
-    logout_user()
-    session.pop('active_tree_id', None)
+    clear_login_session()
     return redirect(url_for('auth.login'))
 
 

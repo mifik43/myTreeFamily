@@ -65,6 +65,9 @@ def create_app(config=None):
                            request.endpoint, has_cookie, has_token, error.description)
         if request.endpoint == 'auth.login':
             return render_template('login.html', retry=True, missing_cookie=not has_cookie), 400
+        if request.endpoint == 'accounts.reset' and not request.is_json:
+            from accounts import retry_reset_form
+            return retry_reset_form((request.view_args or {}).get('token'), missing_cookie=not has_cookie)
         if request.is_json:
             return {'error': 'Обновите страницу и повторите действие.'}, 400
         return render_template('csrf_error.html'), 400
@@ -136,6 +139,34 @@ def create_app(config=None):
     app.register_blueprint(rel_bp)
     app.register_blueprint(confirm_bp)
     app.register_blueprint(forms_bp)
+
+    @app.cli.command('audit-tree-access')
+    def audit_tree_access():
+        """Report access metadata counts only. No family records or changes."""
+        from models import Tree
+        orphan_owner = Tree.query.filter(~db.exists(db.select(User.id).where(User.id == Tree.user_id))).count()
+        orphan_grant = TreePermission.query.filter(db.or_(
+            ~db.exists(db.select(User.id).where(User.id == TreePermission.user_id)),
+            ~db.exists(db.select(Tree.id).where(Tree.id == TreePermission.tree_id)),
+        )).count()
+        wrong_owner = TreePermission.query.join(Tree).filter(
+            TreePermission.role == 'owner', TreePermission.user_id != Tree.user_id).count()
+        missing_owner = Tree.query.filter(
+            db.exists(db.select(User.id).where(User.id == Tree.user_id)),
+            ~db.exists(db.select(TreePermission.id).where(
+                TreePermission.tree_id == Tree.id, TreePermission.user_id == Tree.user_id,
+                TreePermission.role == 'owner'
+            ))
+        ).count()
+        duplicates = db.select(TreePermission.user_id, TreePermission.tree_id).group_by(
+            TreePermission.user_id, TreePermission.tree_id).having(db.func.count() > 1).subquery()
+        duplicate_count = db.session.scalar(db.select(db.func.count()).select_from(duplicates))
+        click.echo(f'Деревья с отсутствующим владельцем: {orphan_owner}')
+        click.echo(f'Права с отсутствующим пользователем или деревом: {orphan_grant}')
+        click.echo(f'Ошибочные права владельца: {wrong_owner}')
+        click.echo(f'Деревья без отдельной записи прав владельца: {missing_owner}')
+        click.echo(f'Повторяющиеся пары пользователь/дерево: {duplicate_count}')
+        click.echo('Данные не изменены. Владелец определяется полем Tree.user_id; проверяйте старые права вручную.')
 
     @app.cli.command('confirm-user')
     @click.argument('username')

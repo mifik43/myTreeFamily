@@ -4,11 +4,12 @@ import secrets
 from datetime import timedelta
 
 from flask import (Blueprint, current_app, flash, redirect, render_template,
-                   request, url_for)
+                   request, url_for, g)
 from flask_login import current_user, login_required, logout_user
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from extensions import csrf
 from mailing import deliver, public_url, valid_email
 from models import Account, User, db, utc_now
 
@@ -120,10 +121,11 @@ def valid_reset_account(account):
 
 
 def reset_page(mode='reset', status=200, **context):
-    # Flask-WTF's HTTPS CSRF check requires a same-origin Referer. Sending the
-    # origin only satisfies it without exposing the secret token in the URL.
+    # Never disclose the email reset bearer via Referer. FamilyCSRFProtect
+    # still validates the session token and rejects explicit foreign origins.
     return render_template('password.html', mode=mode, **context), status, {
-        'Cache-Control': 'private, no-store', 'Referrer-Policy': 'strict-origin'}
+        'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex, nofollow'}
 
 
 def retry_reset_form(token, missing_cookie=False):
@@ -137,6 +139,8 @@ def retry_reset_form(token, missing_cookie=False):
 
 @accounts_bp.route('/reset-password/<token>', methods=['GET', 'POST'])
 def reset(token):
+    if request.method == 'POST' and current_app.config.get('WTF_CSRF_ENABLED', True) and not getattr(g, 'csrf_valid', False):
+        csrf.protect()
     query = reset_account_query(token)
     account = query.first()
     if not valid_reset_account(account):
@@ -147,7 +151,8 @@ def reset(token):
             if query.update(dict(reset_digest=None), synchronize_session=False) != 1:
                 return reset_page(mode='expired', status=410)
             response = replace_password(account.user, password)
-            response.headers['Referrer-Policy'] = 'strict-origin'
+            response.headers['Referrer-Policy'] = 'no-referrer'
+            response.headers['X-Robots-Tag'] = 'noindex, nofollow'
             response.headers['Cache-Control'] = 'private, no-store'
             return response
     return reset_page()

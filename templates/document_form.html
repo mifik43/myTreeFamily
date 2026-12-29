@@ -10,6 +10,7 @@
         {% if not doc.id %}
         <label class="d-block mb-3">Файл · PDF, JPG или PNG до {{ config.DOCUMENT_LIMIT|filesizeformat(true) }}
             <input type="file" class="form-control" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+        {% if file_retry %}<p class="form-text" role="status">Выберите файл заново. Данные и выбранные родственники остались в форме, но документ ещё не сохранён.</p>{% endif %}
         {% endif %}
         <label class="d-block mb-3">Название<input class="form-control" name="title" value="{{ request.form.get('title', doc.title or '') }}" maxlength="200" required></label>
         <div class="row mb-3 g-2">
@@ -29,8 +30,8 @@
     <section class="col-lg-5">
         <label class="d-block mb-4">Кто видит документ
             <select class="form-select" name="visibility">
-                {% if role == 'owner' %}<option value="private">Только владелец дерева</option>{% endif %}
-                <option value="tree" {% if not doc.private %}selected{% endif %}>Все участники дерева</option>
+                {% if role == 'owner' %}<option value="private" {% if visibility == 'private' %}selected{% endif %}>Только владелец дерева</option>{% endif %}
+                <option value="tree" {% if visibility == 'tree' %}selected{% endif %}>Все участники дерева</option>
             </select></label>
         <h2>Связанные персоны</h2>
         <div class="overflow-auto border rounded p-3" style="max-height: 20rem">

@@ -10,6 +10,7 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
 from flask_login import current_user, login_required
 from PIL import Image
 from sqlalchemy.orm import selectinload
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from helpers import document_folder, get_active_persons, get_active_tree, tree_role
 from models import Document, DocumentText, Person, db
@@ -143,6 +144,7 @@ def edit(doc_id=None):
         abort(403)
     doc = visible(tree).filter_by(id=doc_id).first_or_404() if doc_id else Document(
         tree_id=tree.id, uploader_id=current_user.id, private=tree_role(tree) == 'owner')
+    status = 200
     if request.method == 'POST':
         path = None
         try:
@@ -161,6 +163,12 @@ def edit(doc_id=None):
             db.session.commit()
             flash('Документ сохранён.', 'success')
             return redirect(url_for('documents.index'))
+        except RequestEntityTooLarge:
+            # The multipart form has already been parsed; only the individual
+            # file exceeded its limit. Retain the metadata, not the file bytes.
+            db.session.rollback()
+            flash('Слишком большой файл. Выберите снимок или PDF меньшего размера.', 'warning')
+            status = 413
         except ValueError as exc:
             db.session.rollback()
             flash(str(exc), 'warning')
@@ -170,9 +178,19 @@ def edit(doc_id=None):
                 path.unlink(missing_ok=True)
             raise
     people = get_active_persons(tree.id).order_by(Person.surname, Person.name).all()
-    selected = {p.id for p in doc.people} if doc_id else {request.args.get('person', type=int)}
+    role = tree_role(tree)
+    if request.method == 'POST':
+        # A failed validation rolls back the ORM object, not the user's draft.
+        # An empty selection is intentional; never fall back to saved links
+        # (or the initial person query). Restrict choices to active people.
+        selected = {p.id for p in people} & set(request.form.getlist('person_ids', type=int))
+        visibility = 'private' if role == 'owner' and request.form.get('visibility') != 'tree' else 'tree'
+    else:
+        selected = {p.id for p in doc.people} if doc_id else {request.args.get('person', type=int)}
+        visibility = 'private' if role == 'owner' and doc.private else 'tree'
     return render_template('document_form.html', tree=tree, doc=doc, people=people,
-                           categories=CATEGORIES, fields=FIELDS, selected=selected)
+                           categories=CATEGORIES, fields=FIELDS, selected=selected, visibility=visibility,
+                           file_retry=request.method == 'POST' and not doc_id), status
 
 
 @documents_bp.get('/<int:doc_id>/file')

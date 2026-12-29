@@ -1,14 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Импорт GEDCOM в дерево «{{ tree.name }}»</h1>
+<p class="text-muted">Добавляются новые карточки и связи между ними. Существующие родственники не изменяются и не объединяются автоматически. Поддерживаются основные данные GEDCOM: персоны, даты, родители и браки; внешние файлы и неподдерживаемые поля не импортируются. Максимум 8 МБ и 5 000 персон за один файл.</p>
+{% if preview is defined %}
+<div class="card p-3 mb-3"><h2 class="h5">Предварительный просмотр</h2>
+<ul><li>Новые персоны: <strong>{{ preview.persons }}</strong></li><li>Связи с родителями: {{ preview.parents }}</li><li>Браки: {{ preview.marriages }}</li><li>Возможные совпадения с карточками в выбранном дереве: {{ preview.duplicates }}</li></ul>
+{% if preview.duplicates %}<p class="alert alert-warning">Совпадения не доказывают, что это один человек. После импорта проверьте дубликаты вручную.</p>{% endif %}
+{% if preview.unknown_gender or preview.unparsed_dates or preview.missing_name %}<p class="alert alert-warning">Записи, требующие уточнения: пол не указан или не распознан — {{ preview.unknown_gender }} (по прежнему правилу будет указан мужской); нераспознанные даты — {{ preview.unparsed_dates }}; неполные имена — {{ preview.missing_name }}.</p>{% endif %}
+<p class="mb-0">Пока ничего не сохранено. Выберите тот же файл ещё раз: сайт не хранит исходный файл после проверки. Предпросмотр действует 15 минут.</p></div>
+{% endif %}
 <form method="POST" enctype="multipart/form-data">
     <input type="hidden" name="tree_context" value="{{ tree.id }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="mb-3">
-        <label>Выберите файл .ged</label>
-        <input type="file" name="gedcom_file" class="form-control" accept=".ged" required>
+    {% if preview is defined %}<input type="hidden" name="preview_token" value="{{ preview_token }}">{% endif %}
+    <div class="mb-3"><label class="form-label" for="gedcom_file">{{ 'Выберите тот же файл .ged' if preview is defined else 'Выберите файл .ged' }}</label>
+        <input type="file" id="gedcom_file" name="gedcom_file" class="form-control" accept=".ged" required>
     </div>
-    <button type="submit" class="btn btn-primary">Загрузить</button>
+    {% if preview is defined %}<div class="form-check mb-3"><input type="checkbox" class="form-check-input" id="confirmed" name="confirmed" value="yes" required><label class="form-check-label" for="confirmed">Подтверждаю добавление новых карточек и возможных дубликатов в указанное дерево</label></div>
+    <button type="submit" class="btn btn-primary" name="action" value="confirm">Подтвердить импорт</button>
+    <a href="{{ url_for('main.import_gedcom') }}" class="btn btn-secondary">Выбрать другой файл</a>
+    {% else %}<button type="submit" class="btn btn-primary" name="action" value="preview">Проверить файл</button>{% endif %}
     <a href="{{ url_for('main.tree_detail') }}" class="btn btn-secondary">Отмена</a>
 </form>
 {% endblock %}

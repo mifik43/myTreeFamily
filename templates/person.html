@@ -228,6 +228,8 @@
                 <details class="mt-1">
                     <summary class="small">Изменить запись о браке</summary>
                     <form method="post" class="mt-2" action="{{ url_for('relationships.change_marriage', person_id=person.id, marriage_id=marriage.id) }}">
+                        <input type="hidden" name="tree_context" value="{{ tree.id }}">
+                        <input type="hidden" name="marriage_token" value="{{ marriage_tokens[marriage.id] }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="row g-2">
                             <label class="col-sm-6">Дата свадьбы<input type="date" class="form-control" name="marriage_date" value="{{ marriage.marriage_date or '' }}"></label>

@@ -590,19 +590,22 @@ class SiteTest(unittest.TestCase):
 
     def test_marriage_edit_and_removal(self):
         path = '/person/1/marriage/1'
-        self.assertEqual(self.b.post(path, data=dict(action='delete')).status_code, 404)
-        self.assertEqual(self.a.post('/person/4/marriage/1', data=dict(action='delete')).status_code, 404)
-        result = self.a.post(path, data=dict(action='save', marriage_date='1980-05-01',
+        self.assertEqual(self.b.post(path, data=dict(tree_context=2,action='delete')).status_code, 404)
+        self.assertEqual(self.a.post('/person/4/marriage/1', data=dict(tree_context=1,action='delete')).status_code, 404)
+        def token():
+            form = re.search(r'<form[^>]*action="/person/1/marriage/1"[^>]*>(.*?)</form>', self.a.get('/person/1').text, re.S)[1]
+            return re.search(r'name="marriage_token" value="([^"]+)"', form)[1]
+        result = self.a.post(path, data=dict(tree_context=1, marriage_token=token(), action='save', marriage_date='1980-05-01',
                                              divorce_date='1979-02-05'), follow_redirects=True)
         self.assertIn('раньше даты свадьбы', result.text)
-        self.a.post(path, data=dict(action='save', marriage_date='1980-05-01', divorce_date='1995-02-05'))
+        self.a.post(path, data=dict(tree_context=1, marriage_token=token(), action='save', marriage_date='1980-05-01', divorce_date='1995-02-05'))
         self.assertIn('05.02.1995', self.a.get('/person/3').text)
         chart = self.a.get('/tree?view=tree').text
         edges = json.loads(re.search(r'edges: (\[.*?\]),\n', chart)[1])
         self.assertIn('развод 05.02.1995', next(e['label'] for e in edges if e['kind'] == 'marriages'))
         with self.a.get('/tree/export/gedcom') as result:
             self.assertIn(b'1 DIV\n2 DATE 5 FEB 1995', result.data)
-        self.a.post(path, data=dict(action='delete'))
+        self.a.post(path, data=dict(tree_context=1, marriage_token=token(), action='delete'))
         with self.app.app_context():
             self.assertEqual(Marriage.query.count(), 0)
             self.assertEqual(db.session.get(Person, 4).mother_id, 1)

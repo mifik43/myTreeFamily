@@ -3,6 +3,7 @@ from uuid import uuid4
 from quality import completeness
 import revisions
 import edit_guard
+import marriage_guard
 from privacy import can_view, CONTACTS
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
@@ -147,8 +148,11 @@ def person_detail(person_id):
             direct_links[link.relation_type].add(other)
     parents = [p for p in (person.father, person.mother) if person.visible_relative(p)]
     score = completeness({person.id: person}, {p.id for p in parents})[person.id]
+    role = tree_role(tree)
+    marriage_tokens = {m.id: marriage_guard.token(m, tree, role) for m, spouse in marriages
+                       if role in ('owner', 'editor') and person.visible_relative(spouse)}
     return render_template('person.html', tree=tree, person=person, score=score,
-                           comments=comments, relatives=relatives,
+                           comments=comments, relatives=relatives, marriage_tokens=marriage_tokens,
                            starred=db.session.get(Favorite, (current_user.id, tree.id, person.id)) is not None,
                            articles=Article.query.filter_by(tree_id=tree.id).filter(
                                Article.people.any(id=person.id)).order_by(Article.title).all(),

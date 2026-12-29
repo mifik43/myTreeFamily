@@ -1,5 +1,8 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, abort
 from flask_login import login_required, current_user
+from sqlalchemy.exc import OperationalError
+import edit_guard
+import marriage_guard
 from models import db, Person, Marriage, SiblingLink
 from utils import event_date, find_duplicates
 from merges import log_change
@@ -570,26 +573,42 @@ def link_existing(person_id):
 @login_required
 def change_marriage(person_id, marriage_id):
     tree = get_active_tree()
-    marriage = db.get_or_404(Marriage, marriage_id)
-    if person_id not in (marriage.husband_id, marriage.wife_id) or any(
-        not p or p.tree_id != tree.id or p.is_deleted for p in (marriage.husband, marriage.wife)
-    ):
-        abort(404)
-    before = marriage_description(marriage)
+    if not tree:
+        abort(403)
+    if request.form.getlist('tree_context') != [str(tree.id)]:
+        abort(409, 'Дерево изменилось. Откройте нужное дерево заново.')
     action = request.form.get('action')
-    if action == 'delete':
-        log_marriage(marriage, current_user.id, before, deleted=True)
-        db.session.delete(marriage)
-        flash('Запись о браке удалена. Связи с детьми сохранены.', 'success')
-    elif action == 'save':
-        try:
-            marriage.marriage_date, marriage.divorce_date = marriage_dates(request.form)
-        except ValueError as error:
-            flash(str(error), 'warning')
-            return redirect(url_for('person.person_detail', person_id=person_id))
-        log_marriage(marriage, current_user.id, before)
-        flash('Даты брака обновлены.', 'success')
-    else:
+    if action not in ('save', 'delete'):
         abort(400)
-    db.session.commit()
+    try:
+        marriage = marriage_guard.lock_marriage(tree, person_id, marriage_id)
+        person = get_active_persons(tree.id).filter_by(id=person_id).first_or_404()
+        role = edit_guard.live_role(tree, person)
+        if role not in ('owner', 'editor'):
+            abort(403)
+        if not marriage_guard.valid(marriage, tree, role):
+            response = render_template('marriage_conflict.html', tree=tree, person_id=person_id, marriage=marriage,
+                                       action=action, wedding=request.form.get('marriage_date','')[:10],
+                                       divorce=request.form.get('divorce_date','')[:10])
+            db.session.rollback()
+            return response, 409
+        before = marriage_description(marriage)
+        if action == 'delete':
+            log_marriage(marriage, current_user.id, before, deleted=True)
+            db.session.delete(marriage)
+        else:
+            try:
+                marriage.marriage_date, marriage.divorce_date = marriage_dates(request.form)
+            except ValueError as error:
+                db.session.rollback()
+                flash(str(error), 'warning')
+                return redirect(url_for('person.person_detail', person_id=person_id))
+            log_marriage(marriage, current_user.id, before)
+        db.session.commit()
+    except OperationalError as error:
+        db.session.rollback()
+        if edit_guard.lock_conflict(error):
+            abort(409, 'Запись о браке занята. Изменения не сохранены. Повторите после обновления.')
+        raise
+    flash('Запись о браке удалена. Связи с детьми сохранены.' if action == 'delete' else 'Даты брака обновлены.', 'success')
     return redirect(url_for('person.person_detail', person_id=person_id))

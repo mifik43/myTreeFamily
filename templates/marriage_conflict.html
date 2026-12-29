@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card card-body mt-3">
+    <h1>Брак изменился</h1>
+    {% if action == 'delete' %}<p>Брак не удалён. Проверьте актуальную запись перед повтором.</p>{% else %}<p>Даты не сохранены: запись изменилась после открытия формы. Сравните актуальные и предложенные даты.</p>{% endif %}
+    <dl class="row">
+        <dt class="col-12 col-sm-6">Актуальная дата свадьбы</dt><dd class="col-12 col-sm-6">{{ marriage.marriage_date or 'Не указана' }}</dd>
+        <dt class="col-12 col-sm-6">Актуальная дата развода</dt><dd class="col-12 col-sm-6">{{ marriage.divorce_date or 'Не указана' }}</dd>
+        {% if action == 'save' %}
+        <dt class="col-12 col-sm-6">Ваша дата свадьбы</dt><dd class="col-12 col-sm-6">{{ wedding or 'Не указана' }}</dd>
+        <dt class="col-12 col-sm-6">Ваша дата развода</dt><dd class="col-12 col-sm-6">{{ divorce or 'Не указана' }}</dd>
+        {% endif %}
+    </dl>
+    <div><a class="btn btn-primary" href="{{ url_for('person.person_detail', person_id=person_id, _anchor='family') }}">Открыть актуальную запись</a></div>
+</div>
+{% endblock %}

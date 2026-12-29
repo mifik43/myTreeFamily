@@ -573,3 +573,12 @@ class FamilySubmission(db.Model):
         cls.query.filter(condition, cls.status.in_(('open', 'pending'))).update(
             dict(status='revoked', answers=None, token_digest=None, resolved_at=utc_now()),
             synchronize_session=False)
+
+
+class GedcomImportReceipt(db.Model):
+    """One exact file once per tree; keep no uploaded data or temporary files."""
+    __tablename__ = 'gedcom_import_receipt'
+    tree_id = db.Column(db.Integer, db.ForeignKey('tree.id', ondelete='CASCADE'), primary_key=True)
+    digest = db.Column(db.String(64), primary_key=True)
+    imported_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    person_count = db.Column(db.Integer, nullable=False)

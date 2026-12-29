@@ -318,8 +318,15 @@ class SiteTest(unittest.TestCase):
             child.extra_info = 'Две\nстроки'
             db.session.commit()
         with self.a.get('/tree/export/gedcom') as result:
+            self.assertTrue(result.cache_control.no_store)
             data = result.data
-        self.b.post('/tree/import/gedcom', data={'gedcom_file': (io.BytesIO(data), 'tree.ged')})
+        preview = self.b.post('/tree/import/gedcom', data={'tree_context': 2, 'action': 'preview', 'gedcom_file': (io.BytesIO(data), 'tree.ged')})
+        self.assertIn('Предварительный просмотр', preview.text)
+        token = re.search(r'name="preview_token" value="([^"]+)"', preview.text)[1]
+        with self.app.app_context():
+            self.assertEqual(Person.query.filter_by(tree_id=2).count(), 1)
+        self.b.post('/tree/import/gedcom', data={'tree_context':2, 'action':'confirm', 'confirmed':'yes',
+                    'preview_token':token, 'gedcom_file': (io.BytesIO(data), 'tree.ged')})
         with self.app.app_context():
             mother = Person.query.filter_by(tree_id=2, name='Алёна').one()
             self.assertEqual(mother.birth_date_obj.isoformat(), '1960-06-10')
@@ -328,8 +335,108 @@ class SiteTest(unittest.TestCase):
             self.assertIsNone(child.mother_id)
             self.assertEqual(child.extra_info, 'Две\nстроки')
         response = self.b.post('/tree/import/gedcom',
-                               data={'gedcom_file': (io.BytesIO(b'invalid'), 'bad.ged')})
+                               data={'tree_context':2, 'gedcom_file': (io.BytesIO(b'invalid'), 'bad.ged')})
         self.assertIn('Не удалось прочитать', response.text)
+
+    def test_gedcom_preview_confirmation_is_scoped_bounded_idempotent(self):
+        from gedcom import MAX_GEDCOM_BYTES
+        from models import GedcomImportReceipt
+        raw = b'0 HEAD\n0 @I1@ INDI\n1 NAME Synthetic /Family/\n1 SEX M\n0 TRLR'
+        def submit(client, tree, content=raw, **values):
+            return client.post('/tree/import/gedcom', data=dict(tree_context=tree,
+                gedcom_file=(io.BytesIO(content), 'synthetic.ged'), **values))
+        before = 4
+        preview = submit(self.b, 2)
+        self.assertEqual(preview.status_code, 200)
+        self.assertIn('Предварительный просмотр', preview.text)
+        token = re.search(r'name="preview_token" value="([^"]+)"', preview.text)[1]
+        confirmation = dict(action='confirm', preview_token=token, confirmed='yes')
+        with self.app.app_context():
+            self.assertEqual(Person.query.count(), before)
+            self.assertEqual(GedcomImportReceipt.query.count(), 0)
+        self.assertEqual(submit(self.editor, 2, **confirmation).status_code, 409)
+        self.assertEqual(submit(self.b, 1, **confirmation).status_code, 409)
+        self.assertEqual(submit(self.b, 2, content=raw+b'\n', **confirmation).status_code, 409)
+        self.assertEqual(submit(self.b, 2, action='confirm', confirmed='yes').status_code, 409)
+        self.assertEqual(submit(self.b, 2, action='confirm', preview_token=token).status_code, 400)
+        self.assertEqual(submit(self.b, 2, **confirmation).status_code, 302)
+        self.assertEqual(submit(self.b, 2, **confirmation).status_code, 409)
+        self.assertEqual(submit(self.b, 2).status_code, 409)
+        with self.app.app_context():
+            self.assertEqual(Person.query.count(), before+1)
+            self.assertEqual(GedcomImportReceipt.query.count(), 1)
+            self.assertEqual(Person.query.filter_by(tree_id=2, surname='Family').count(), 1)
+        self.assertEqual(submit(self.b, 2, content=b'x'*(MAX_GEDCOM_BYTES+1)).status_code, 413)
+
+    def test_gedcom_additive_receipt_migration_idempotent(self):
+        import runpy
+        from alembic.migration import MigrationContext
+        from alembic.operations import Operations
+        from sqlalchemy import inspect
+        from models import GedcomImportReceipt
+        migration=runpy.run_path(str(Path(__file__).resolve().parents[1]/'migrations/versions/51c7a2ef8d30_gedcom_receipts.py'))
+        with self.app.app_context():
+            with db.engine.begin() as conn:
+                GedcomImportReceipt.__table__.drop(conn)
+                self.assertNotIn('gedcom_import_receipt',inspect(conn).get_table_names())
+                with Operations.context(MigrationContext.configure(conn)):
+                    migration['upgrade']()
+                    migration['upgrade']()
+                self.assertIn('gedcom_import_receipt',inspect(conn).get_table_names())
+            db.session.add(GedcomImportReceipt(tree_id=1,digest='0'*64,person_count=1))
+            db.session.commit()
+            with db.engine.begin() as conn, Operations.context(MigrationContext.configure(conn)):
+                migration['upgrade']()
+            self.assertEqual(GedcomImportReceipt.query.count(),1)
+            self.assertEqual(Person.query.count(),4)
+
+    def test_gedcom_confirm_rechecks_grant_and_duplicate_preview(self):
+        from models import GedcomImportReceipt
+        raw=b'0 @I1@ INDI\n1 NAME New /Example/\n1 SEX M\n0 TRLR'
+        def upload(client, **values):
+            return client.post('/tree/import/gedcom',data=dict(tree_context=2,gedcom_file=(io.BytesIO(raw),'synthetic.ged'),**values))
+        preview=upload(self.editor)
+        token=re.search(r'name="preview_token" value="([^"]+)"',preview.text)[1]
+        with self.app.app_context():
+            TreePermission.query.filter_by(user_id=3,tree_id=2).one().role='viewer'
+            db.session.commit()
+        self.assertEqual(upload(self.editor,action='confirm',confirmed='yes',preview_token=token).status_code,403)
+        preview=upload(self.b)
+        token=re.search(r'name="preview_token" value="([^"]+)"',preview.text)[1]
+        with self.app.app_context():
+            db.session.add(Person(tree_id=2,surname='Example',name='New',gender='M'))
+            db.session.commit()
+        result=upload(self.b,action='confirm',confirmed='yes',preview_token=token)
+        self.assertEqual(result.status_code,409)
+        self.assertIn('обновлённый предпросмотр',result.text)
+        with self.app.app_context():
+            self.assertEqual(GedcomImportReceipt.query.count(),0)
+            self.assertEqual(Person.query.filter_by(tree_id=2,surname='Example').count(),1)
+
+    def test_gedcom_export_does_not_inject_records(self):
+        from gedcom import plan_tree
+        with self.app.app_context():
+            person = db.session.get(Person, 1)
+            person.birth_city = 'Synthetic\n0 @EVIL@ INDI'
+            db.session.commit()
+        result = self.a.get('/tree/export/gedcom')
+        self.assertTrue(result.cache_control.no_store)
+        plan = plan_tree(result.data.decode('utf-8'))
+        self.assertEqual(len(plan.persons), 3)
+        self.assertNotIn('@EVIL@', plan.persons)
+        self.assertTrue(self.a.get('/tree/export/excel').cache_control.no_store)
+
+    def test_gedcom_preview_rejects_lost_links_and_overlength_values(self):
+        raw = b'0 @I1@ INDI\n1 NAME First /Family/\n1 SEX M\n0 TRLR'
+        broken = raw.replace(b'0 TRLR', b'0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @MISSING@\n0 TRLR')
+        long_name = raw.replace(b'First', b'A'*101)
+        for content in (broken, long_name):
+            response = self.a.post('/tree/import/gedcom', data={'tree_context':1,
+                'gedcom_file':(io.BytesIO(content), 'invalid.ged')})
+            self.assertEqual(response.status_code, 400)
+            self.assertIn('Не удалось прочитать', response.text)
+        with self.app.app_context():
+            self.assertEqual(Person.query.count(), 4)
 
     def test_mass_actions_reject_cycles(self):
         self.a.post('/mass_action', data=dict(person_ids=[1], action='assign_parent', parent_id=4))
@@ -521,7 +628,7 @@ class SiteTest(unittest.TestCase):
 1 HUSB @I2@
 1 CHIL @I1@
 0 TRLR"""
-        response = self.a.post('/tree/import/gedcom', data=dict(gedcom_file=(io.BytesIO(bad), 'cycle.ged')))
+        response = self.a.post('/tree/import/gedcom', data=dict(tree_context=1, gedcom_file=(io.BytesIO(bad), 'cycle.ged')))
         self.assertIn('Не удалось прочитать', response.text)
         with self.app.app_context():
             self.assertEqual(Person.query.count(), 4)

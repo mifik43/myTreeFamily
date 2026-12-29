@@ -1,20 +1,23 @@
 import io
 import math
+from hashlib import sha256
+from itsdangerous import URLSafeTimedSerializer, BadSignature
+from sqlalchemy.exc import IntegrityError, DataError
 from privacy import visible_note
 from hub import dashboard
 from quality import completeness, problems
 from datetime import date
 from family_tools import MONTHS, family_events, kinship, marriages_for
 from family_graph import graph_data, hierarchy_data
-from gedcom import dump_tree, load_tree
+from gedcom import MAX_GEDCOM_BYTES, dump_tree, plan_tree, preview_tree, load_plan
 from flask import (Blueprint, render_template, redirect, url_for, request,
-                   abort, session, flash, send_file)
+                   abort, session, flash, send_file, current_app)
 from activity import log_event
 from flask_login import login_required, current_user
-from models import db, GraphPosition, Person, Marriage, MergeRequest
+from models import db, GraphPosition, Person, Marriage, MergeRequest, Tree, TreePermission, GedcomImportReceipt
 from access import generate_invite
 from occasions import local_day
-from helpers import available_permissions, get_active_tree, get_active_persons, ensure_personal_tree
+from helpers import available_permissions, get_active_tree, get_active_persons, ensure_personal_tree, tree_role
 from utils import apply_filters
 from merges import duplicate_pairs, related_requests
 import openpyxl
@@ -236,37 +239,96 @@ def export_gedcom():
     marriages = Marriage.query.join(Person, Person.id == Marriage.husband_id).filter(
         Person.tree_id == tree.id).all()
     output = io.BytesIO(dump_tree(persons, marriages))
-    return send_file(output, mimetype='text/plain', as_attachment=True,
-                     download_name=f'tree_{tree.id}.ged')
+    response = send_file(output, mimetype='text/plain', as_attachment=True,
+                         download_name=f'tree_{tree.id}.ged')
+    response.cache_control.no_store = True
+    response.cache_control.private = True
+    return response
+
+
+def import_signer():
+    return URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='gedcom-preview-v1')
+
+
+def import_payload(tree, digest, summary):
+    return {'uid': current_user.id, 'tree': tree.id, 'digest': digest, 'summary': summary}
+
+
+def lock_import_tree(tree):
+    # Serialize repeated exact-file commits and re-check the live access grant.
+    if db.engine.dialect.name == 'sqlite':
+        db.session.execute(db.update(Tree).where(Tree.id == tree.id).values(name=Tree.name))
+    else:
+        Tree.query.filter_by(id=tree.id).with_for_update().first_or_404()
+    if tree.user_id == current_user.id:
+        return
+    grants = TreePermission.query.filter_by(tree_id=tree.id, user_id=current_user.id).with_for_update().all()
+    # Match the existing conservative duplicate-grant policy; ignore legacy invalid grants.
+    valid = [g.role for g in grants if g.role in ('viewer', 'contributor', 'author', 'editor')]
+    if not valid or any(role != 'editor' for role in valid):
+        abort(403)
 
 
 @main_bp.route('/tree/import/gedcom', methods=['GET', 'POST'])
 @login_required
 def import_gedcom():
     tree = get_active_tree()
-    if not tree:
-        flash('Нет активного дерева', 'danger')
-        return redirect(url_for('main.tree_detail'))
-
-    if request.method == 'POST':
-        file = request.files.get('gedcom_file')
-        if not file or file.filename == '':
-            flash('Файл не выбран', 'danger')
-            return render_template('import_gedcom.html', tree=tree)
-
+    if not tree or tree_role(tree) not in ('owner', 'editor'):
+        abort(403)
+    if request.method == 'GET':
+        return render_template('import_gedcom.html', tree=tree)
+    if request.form.getlist('tree_context') != [str(tree.id)]:
+        abort(409, 'Дерево изменилось. Откройте нужное дерево и повторите действие.')
+    action = request.form.get('action', 'preview')
+    if action not in ('preview', 'confirm'):
+        abort(400)
+    file = request.files.get('gedcom_file')
+    if not file or file.filename == '':
+        flash('Файл не выбран', 'danger')
+        return render_template('import_gedcom.html', tree=tree), 400
+    raw = file.read(MAX_GEDCOM_BYTES + 1)
+    if len(raw) > MAX_GEDCOM_BYTES:
+        abort(413)
+    digest = sha256(raw).hexdigest()
+    try:
+        plan = plan_tree(raw.decode('utf-8-sig'))
+    except (ValueError, KeyError):
+        flash('Не удалось прочитать файл. Проверьте формат GEDCOM, допустимый размер и родственные связи.', 'danger')
+        return render_template('import_gedcom.html', tree=tree), 400
+    if action == 'confirm':
+        if request.form.get('confirmed') != 'yes':
+            abort(400)
         try:
-            count = load_tree(file.read().decode('utf-8-sig'), tree.id)
-            log_event(tree.id, 'people', f'Импорт GEDCOM · добавлено карточек {count}')
-            db.session.commit()
-        except ValueError:
+            payload = import_signer().loads(request.form.get('preview_token', ''), max_age=900)
+        except BadSignature:
+            abort(409, 'Предпросмотр недействителен или устарел. Повторите проверку файла.')
+        if not isinstance(payload, dict) or any(payload.get(k) != v for k, v in
+                {'uid': current_user.id, 'tree': tree.id, 'digest': digest}.items()):
+            abort(409, 'Файл, дерево или пользователь отличаются от предпросмотра.')
+        lock_import_tree(tree)
+    receipt = db.session.get(GedcomImportReceipt, (tree.id, digest))
+    if receipt:
+        flash('Этот точный файл уже был импортирован в выбранное дерево. Повтор не создан.', 'warning')
+        return render_template('import_gedcom.html', tree=tree), 409
+    summary = preview_tree(plan, tree.id)
+    if action == 'preview' or payload.get('summary') != summary:
+        if action == 'confirm':
+            flash('Данные дерева изменились. Проверьте обновлённый предпросмотр.', 'warning')
             db.session.rollback()
-            flash('Не удалось прочитать файл. Проверьте формат GEDCOM и кодировку UTF-8.', 'danger')
-            return render_template('import_gedcom.html', tree=tree)
-
-        flash(f'Импорт завершён. Добавлено персон — {count}.', 'success')
-        return redirect(url_for('main.tree_detail'))
-
-    return render_template('import_gedcom.html', tree=tree)
+        token = import_signer().dumps(import_payload(tree, digest, summary))
+        return render_template('import_gedcom.html', tree=tree, preview=summary, preview_token=token), (409 if action == 'confirm' else 200)
+    try:
+        db.session.add(GedcomImportReceipt(tree_id=tree.id, digest=digest, person_count=summary['persons']))
+        db.session.flush()  # Reserve exact-file identity before writing any family rows.
+        count = load_plan(plan, tree.id)
+        log_event(tree.id, 'people', f'Импорт GEDCOM · добавлено карточек {count}')
+        db.session.commit()
+    except (IntegrityError, DataError, ValueError):
+        db.session.rollback()
+        flash('Импорт не завершён: конфликт данных или повторный файл. Семейные записи не изменены.', 'danger')
+        return render_template('import_gedcom.html', tree=tree), 409
+    flash(f'Импорт завершён. Добавлено персон — {count}.', 'success')
+    return redirect(url_for('main.tree_detail'))
 
 
 # ----------------------------------------------------------------------
@@ -309,9 +371,12 @@ def export_excel():
     output = io.BytesIO()
     wb.save(output)
     output.seek(0)
-    return send_file(output,
-                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                     as_attachment=True, download_name=f'tree_{tree.id}_persons.xlsx')
+    response = send_file(output,
+                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                         as_attachment=True, download_name=f'tree_{tree.id}_persons.xlsx')
+    response.cache_control.no_store = True
+    response.cache_control.private = True
+    return response
 
 
 # ----------------------------------------------------------------------

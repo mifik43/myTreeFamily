@@ -73,3 +73,4 @@ jobs:
           python tests/browser_family_search.py
           python tests/browser_edit_guard.py
           python tests/browser_photo_delete.py
+          python tests/browser_child_parent_choice.py

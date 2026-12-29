@@ -174,7 +174,7 @@ class SiteTest(unittest.TestCase):
     def test_forms_and_history(self):
         data = dict(surname='Орлова', name='Вера', gender='F', birth_date_input='1984',
                     birth_city='Тула', is_dead='1', death_date_input='02.04.2021')
-        self.a.post('/person/1/add_child', data=data)
+        self.assertEqual(self.a.post('/person/1/add_child', data=dict(data, tree_context=1)).status_code, 302)
         with self.app.app_context():
             child = Person.query.filter_by(name='Вера').one()
             self.assertEqual((child.birth_year, child.death_day, child.birth_city), (1984, 2, 'Тула'))

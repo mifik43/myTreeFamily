@@ -57,6 +57,34 @@ def log_marriage(marriage, actor_id, before=None, deleted=False):
                    None if deleted else f'{spouse.full_name} · {marriage_description(marriage)}')
 
 
+class SecondParentChoiceError(ValueError):
+    """The picker referred to a person no longer eligible in this family."""
+
+
+def second_parent_candidates(parent):
+    # Match the existing picker: current and historical spouses from this
+    # tree, alive as records (a deceased relative can still be a parent).
+    return sorted((person for person in parent.spouses
+                   if person.id != parent.id and person.gender in ('M', 'F') and person.gender != parent.gender),
+                  key=lambda person: (person.full_name.casefold(), person.id))
+
+
+def second_parent_choice(parent, form):
+    raw = form.getlist('second_parent_id')
+    if not raw or raw == [''] or raw == ['unknown']:
+        return None
+    if len(raw) == 1:
+        try:
+            person_id = int(raw[0])
+        except (TypeError, ValueError):
+            pass
+        else:
+            person = next((person for person in second_parent_candidates(parent) if person.id == person_id), None)
+            if person is not None:
+                return person
+    raise SecondParentChoiceError('Повторно выберите второго родителя. Прежний выбор больше недоступен.')
+
+
 def attach_parent(child, parent, *, replace=False):
     if not child.visible_relative(parent) or is_ancestor(child, parent):
         raise ValueError('Нельзя сделать человека собственным предком.')

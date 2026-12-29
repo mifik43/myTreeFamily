@@ -5,7 +5,8 @@ from utils import event_date, find_duplicates
 from merges import log_change
 from helpers import get_active_tree, get_active_persons
 from family_links import (add_marriage_record, log_marriage, marriage_dates,
-                          marriage_description, attach_parent, add_direct_link)
+                          marriage_description, attach_parent, add_direct_link, second_parent_candidates,
+                          second_parent_choice, SecondParentChoiceError)
 
 rel_bp = Blueprint('relationships', __name__)
 
@@ -41,6 +42,12 @@ def add_marriage():
     persons = get_active_persons(tree.id).order_by(Person.surname, Person.name).all()
     return render_template('add_marriage.html', tree=tree, persons=persons)
 
+def child_form(tree, parent, draft=None, choice_error=None):
+    return render_template('add_child.html', tree=tree, parent=parent,
+                           spouses=second_parent_candidates(parent), child_draft=draft or {},
+                           choice_error=choice_error), (409 if choice_error else 200)
+
+
 @rel_bp.route('/person/<int:person_id>/add_child', methods=['GET', 'POST'])
 @login_required
 def add_child(person_id):
@@ -52,23 +59,29 @@ def add_child(person_id):
         abort(404)
 
     if request.method == 'POST':
+        if request.form.getlist('tree_context') != [str(tree.id)]:
+            abort(409, 'Дерево изменилось. Откройте нужное дерево заново.')
+        try:
+            second_parent = second_parent_choice(parent, request.form)
+        except SecondParentChoiceError as error:
+            return child_form(tree, parent, request.form, str(error))
         surname = request.form.get('surname', '').strip()
         name = request.form.get('name', '').strip()
         if not surname or not name:
             flash('Фамилия и Имя обязательны', 'danger')
-            return render_template('add_child.html', tree=tree, parent=parent)
+            return child_form(tree, parent, request.form)
         patronymic = request.form.get('patronymic', '').strip() or None
         gender = request.form.get('gender')
         if gender not in ('M', 'F'):
             flash('Некорректный пол', 'danger')
-            return render_template('add_child.html', tree=tree, parent=parent)
+            return child_form(tree, parent, request.form)
         maiden_name = request.form.get('maiden_name', '').strip() or None
 
         b_year, b_month, b_day, b_notes = event_date(request.form, 'birth')
         d_year, d_month, d_day, d_notes = event_date(request.form, 'death')
         birth_city = request.form.get('birth_city', '').strip()
         extra_info = request.form.get('extra_info', '').strip()
-        second_parent_id = request.form.get('second_parent_id', type=int)
+        second_parent_id = second_parent.id if second_parent else None
 
         duplicates = find_duplicates(surname, name, patronymic, b_year, tree, maiden_name, gender)
         if duplicates:
@@ -97,16 +110,10 @@ def add_child(person_id):
         )
         if parent.gender == 'M':
             child.father_id = parent.id
-            if second_parent_id:
-                mother = db.session.get(Person, int(second_parent_id))
-                if mother and not mother.is_deleted and mother.tree_id == tree.id and mother.gender == 'F':
-                    child.mother_id = mother.id
+            child.mother_id = second_parent_id
         else:
             child.mother_id = parent.id
-            if second_parent_id:
-                father = db.session.get(Person, int(second_parent_id))
-                if father and not father.is_deleted and father.tree_id == tree.id and father.gender == 'M':
-                    child.father_id = father.id
+            child.father_id = second_parent_id
 
         db.session.add(child)
         log_change(child, current_user.id, 'create', after=child.full_name)
@@ -114,8 +121,7 @@ def add_child(person_id):
         flash('Ребёнок добавлен', 'success')
         return redirect(url_for('person.person_detail', person_id=parent.id))
 
-    spouses = parent.spouses
-    return render_template('add_child.html', tree=tree, parent=parent, spouses=spouses)
+    return child_form(tree, parent)
 
 @rel_bp.route('/person/<int:person_id>/add_spouse', methods=['GET', 'POST'])
 @login_required

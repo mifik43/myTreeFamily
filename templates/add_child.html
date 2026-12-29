@@ -1,25 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Добавить ребёнка для {{ parent.full_name }}</h1>
-<form method="POST">
+<form method="POST" action="{{ url_for('relationships.add_child', person_id=parent.id) }}">
+    <input type="hidden" name="tree_context" value="{{ tree.id }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="row">
         <div class="col-md-6 mb-3">
             <label>Фамилия *</label>
-            <input type="text" name="surname" class="form-control" value="{{ parent.surname }}" required>
+            <input type="text" name="surname" class="form-control" value="{{ child_draft.get('surname', parent.surname) }}" required>
         </div>
         <div class="col-md-6 mb-3">
             <label>Имя *</label>
-            <input type="text" name="name" class="form-control" required>
+            <input type="text" name="name" class="form-control" value="{{ child_draft.get('name', '') }}" required>
         </div>
     </div>
     <div class="mb-3">
         <label>Отчество</label>
-        <input type="text" name="patronymic" class="form-control">
+        <input type="text" name="patronymic" class="form-control" value="{{ child_draft.get('patronymic', '') }}">
     </div>
     <div class="mb-3">
     <label>Девичья фамилия</label>
-    <input type="text" name="maiden_name" class="form-control" value="{{ person.maiden_name if edit else '' }}" placeholder="Только для женщин">
+    <input type="text" name="maiden_name" class="form-control" value="{{ child_draft.get('maiden_name', '') }}" placeholder="Только для женщин">
     <small class="text-muted">Если у женщины менялась фамилия — укажите девичью</small>
 </div>
     <div class="mb-3">
@@ -27,29 +28,33 @@
     <div>
         <div class="form-check form-check-inline">
             <input class="form-check-input" type="radio" name="gender" id="genderM" value="M"
-                   {% if (edit and person.gender == 'M') or not edit %}checked{% endif %}>
+                   {% if child_draft.get('gender', 'M') != 'F' %}checked{% endif %}>
             <label class="form-check-label" for="genderM">Мужской</label>
         </div>
         <div class="form-check form-check-inline">
             <input class="form-check-input" type="radio" name="gender" id="genderF" value="F"
-                   {% if edit and person.gender == 'F' %}checked{% endif %}>
+                   {% if child_draft.get('gender') == 'F' %}checked{% endif %}>
             <label class="form-check-label" for="genderF">Женский</label>
         </div>
     </div>
 </div>
     {% include "_life_fields.html" %}
-        {% if spouses %}
+    {% if spouses or choice_error %}
     <div class="mb-3">
-        <label>Второй родитель (супруг/супруга)</label>
-        <select name="second_parent_id" class="form-select">
-            <option value="">Неизвестен</option>
+        <label for="second-parent">Второй родитель (супруг/супруга)</label>
+        {% if choice_error %}
+        <div class="alert alert-warning" id="second-parent-error" role="alert">{{ choice_error }} Данные ребёнка не сохранены. Если родители неизвестны, выберите «Неизвестен». При наличии дубликата снова подтвердите выбор карточки.</div>
+        {% endif %}
+        <select name="second_parent_id" id="second-parent" class="form-select{% if choice_error %} is-invalid{% endif %}" required{% if choice_error %} aria-describedby="second-parent-error"{% endif %}>
+            {% if choice_error %}<option value="" disabled selected>Выберите повторно</option>{% endif %}
+            <option value="unknown"{% if not choice_error and child_draft.get('second_parent_id','') in ('','unknown') %} selected{% endif %}>Неизвестен</option>
             {% for sp in spouses %}
-                <option value="{{ sp.id }}">{{ sp.full_name }}</option>
+                <option value="{{ sp.id }}"{% if not choice_error and child_draft.get('second_parent_id') == sp.id|string %} selected{% endif %}>{{ sp.full_name }}</option>
             {% endfor %}
         </select>
     </div>
     {% else %}
-        <input type="hidden" name="second_parent_id" value="">
+        <input type="hidden" name="second_parent_id" value="unknown">
     {% endif %}
     <button class="btn btn-primary">Добавить</button>
     <a href="{{ url_for('person.person_detail', person_id=parent.id) }}" class="btn btn-secondary">Отмена</a>

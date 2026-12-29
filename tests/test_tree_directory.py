@@ -2,18 +2,39 @@
 from pathlib import Path
 import runpy
 import re
+import os
+from uuid import uuid4
 
 import pytest
-from sqlalchemy import event, inspect
+from sqlalchemy import create_engine, event, inspect
+from sqlalchemy.engine import make_url
 from werkzeug.security import generate_password_hash
 
 from app import create_app
 from models import CardPrivacy, Person, Tree, TreePermission, User, db, utc_now
 
 
-@pytest.fixture
-def directory_app(tmp_path):
-    app = create_app(dict(TESTING=True, SQLALCHEMY_DATABASE_URI='sqlite://', SECRET_KEY='directory-fixture',
+@pytest.fixture(params=('sqlite','postgres'))
+def directory_app(tmp_path, request):
+    uri='sqlite://'; engine=None; schema=None; options={}
+    if request.param == 'postgres':
+        uri=os.getenv('FAMILY_TEST_POSTGRES_URI')
+        if not uri:
+            pytest.skip('Explicit isolated PostgreSQL test database not supplied')
+        parsed=make_url(uri)
+        if parsed.host not in ('127.0.0.1','localhost','::1') or parsed.database!='family_test_db' or parsed.get_backend_name()!='postgresql':
+            pytest.fail('Only local disposable PostgreSQL family_test_db is allowed')
+        schema='directory_test_'+uuid4().hex
+        engine=create_engine(uri)
+        with engine.begin() as conn:
+            conn.exec_driver_sql('CREATE SCHEMA '+schema)
+        options={'connect_args':{'options':'-c search_path='+schema}}
+        def cleanup_schema():
+            with engine.begin() as conn:
+                conn.exec_driver_sql('DROP SCHEMA '+schema+' CASCADE')
+            engine.dispose()
+        request.addfinalizer(cleanup_schema)
+    app = create_app(dict(TESTING=True, SQLALCHEMY_DATABASE_URI=uri, SQLALCHEMY_ENGINE_OPTIONS=options, SECRET_KEY='directory-fixture',
         WTF_CSRF_ENABLED=False, MAIL_SUPPRESS_SEND=True, SITE_ADMIN_IDS=set(), MAIL_ADMIN_IDS=set(),
         UPLOAD_FOLDER=str(tmp_path/'photos'), DOCUMENT_FOLDER=str(tmp_path/'documents'),
         AUDIO_FOLDER=str(tmp_path/'audio'), YANDEX_MAPS_API_KEY=None))

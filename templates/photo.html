@@ -8,7 +8,7 @@
     <div class="photo-frame">
         <div class="photo-stage" id="stage">
             <img id="picture" alt="{{ photo.info.caption or photo.person.full_name }}" src="{{ url_for('person.show_photo', person_id=photo.person_id, photo_id=photo.id) }}">
-            {% for tag in tags %}{% if tag.x is not none %}
+            {% for tag in tags %}{% if tag.x is not none and tag.y is not none %}
             <a class="photo-pin" href="{{ url_for('person.person_detail', person_id=tag.person_id) }}" title="{{ tag.person.full_name }}" aria-label="{{ tag.person.full_name }}" style="left:{{ tag.x }}%;top:{{ tag.y }}%">{{ loop.index }}</a>
             {% endif %}{% endfor %}
             <span class="photo-pin pending" id="pin" hidden>+</span>
@@ -28,19 +28,20 @@
         <strong>{{ loop.index }}</strong>
         <a href="{{ url_for('person.person_detail', person_id=tag.person_id) }}">{{ tag.person.full_name }}</a>
         {% if full_access %}
-        <form class="ms-auto" method="post">{{ context(tree) }}<input type="hidden" name="person_id" value="{{ tag.person_id }}">
-            <button name="action" value="remove" aria-label="Снять отметку {{ tag.person.full_name }}" class="btn btn-sm btn-outline-secondary">×</button></form>
+        <form class="ms-auto d-flex flex-wrap justify-content-end gap-1" method="post">{{ context(tree) }}<input type="hidden" name="person_id" value="{{ tag.person_id }}">
+            {% if tag.x is not none or tag.y is not none %}<button name="action" value="unpin" aria-label="Убрать точку {{ tag.person.full_name }}" class="btn btn-sm btn-outline-secondary" title="Убрать точку, оставив человека на снимке">Убрать точку</button>{% endif %}
+            <button name="action" value="remove" aria-label="Снять отметку {{ tag.person.full_name }}" class="btn btn-sm btn-outline-secondary" title="Убрать человека из списка на снимке">×</button></form>
         {% endif %}
     </div>
     {% else %}<p class="text-secondary">Пока никого не отметили.</p>{% endfor %}
     {% if full_access %}
     <form method="post" class="mt-3">
         {{ context(tree) }}
-        <p class="small" id="hint" aria-live="polite">Нажмите на фото, чтобы указать место. Можно просто выбрать человека из списка. Повторный выбор переместит отметку.</p>
+        <p class="small" id="hint" aria-live="polite">Нажмите на фото, чтобы указать место. Можно просто выбрать человека из списка. Чтобы переместить отметку, выберите новую точку и того же человека. Без новой точки прежняя позиция сохраняется.</p>
         <input type="hidden" id="x" name="x"><input type="hidden" id="y" name="y">
         <select class="form-select mb-2" aria-label="Кого отметить" name="person_id" required><option value="">Выберите человека</option>{{ person_options(people) }}</select>
         <button class="btn btn-primary" name="action" value="tag">Отметить</button>
-        <button class="btn btn-link" type="button" id="clear-pin" hidden>Сбросить точку</button>
+        <button class="btn btn-link" type="button" id="clear-pin" hidden>Сбросить выбранную точку</button>
     </form>
     {% endif %}
 </section>
@@ -63,8 +64,10 @@ const instructions = hint.textContent;
 picture.style.cursor = 'crosshair';
 picture.addEventListener('click', event => {
     const rect = picture.getBoundingClientRect();
-    const x = (100 * (event.clientX - rect.left) / rect.width).toFixed(3);
-    const y = (100 * (event.clientY - rect.top) / rect.height).toFixed(3);
+    if (!picture.naturalWidth || !rect.width || !rect.height) return;
+    const percent = value => Math.max(0, Math.min(100, value)).toFixed(3);
+    const x = percent(100 * (event.clientX - rect.left) / rect.width);
+    const y = percent(100 * (event.clientY - rect.top) / rect.height);
     document.getElementById('x').value = x;
     document.getElementById('y').value = y;
     pin.style.left = x + '%';

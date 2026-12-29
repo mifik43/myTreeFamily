@@ -156,31 +156,47 @@ def detail(photo_id):
     people = {p.id: p for p in get_active_persons(tree.id).order_by(Person.surname, Person.name)}
     if request.method == 'POST':
         action = request.form.get('action')
+        changed = True
         if action == 'save':
             description(photo)
-        elif action in ('tag', 'remove'):
+        elif action in ('tag', 'remove', 'unpin'):
             pid = request.form.get('person_id', type=int)
             if pid not in people:
                 abort(404)
             tag = db.session.get(PhotoTag, (photo.id, pid))
             if action == 'remove':
+                changed = tag is not None
                 if tag:
                     Notice.query.filter_by(photo_id=photo.id, person_id=pid).delete()
                     db.session.delete(tag)
+            elif action == 'unpin':
+                if tag is None:
+                    abort(404)
+                changed = tag.x is not None or tag.y is not None
+                tag.x = tag.y = None
             else:
+                # Blank coordinates mean "mark the person", not "erase their
+                # position". The explicit unpin action clears a saved position.
+                axes = [request.form.getlist(axis) for axis in ('x', 'y')]
+                if any(len(values) > 1 for values in axes):
+                    abort(400)
+                has_position = any(values and values[0] for values in axes)
                 x, y = (request.form.get(axis, type=float) for axis in ('x', 'y'))
-                if request.form.get('x') or request.form.get('y'):
-                    if x is None or y is None or not (0 <= x <= 100 and 0 <= y <= 100):
-                        abort(400)
+                if has_position and (x is None or y is None or not (0 <= x <= 100 and 0 <= y <= 100)):
+                    abort(400)
+                changed = tag is None
                 if not tag:
                     tag = PhotoTag(photo_id=photo.id, person_id=pid)
                     db.session.add(tag)
                     notify_linked(tree, [pid], photo_id=photo.id)
-                tag.x, tag.y = x, y
+                if has_position:
+                    changed = changed or (tag.x, tag.y) != (x, y)
+                    tag.x, tag.y = x, y
         else:
             abort(400)
-        log_event(tree.id, 'files', 'Изменена фотография')
-        db.session.commit()
+        if changed:
+            log_event(tree.id, 'files', 'Изменена фотография')
+            db.session.commit()
         return redirect(url_for('gallery.detail', photo_id=photo.id))
     tags = sorted((t for t in photo.tags if t.person_id in people), key=lambda t: t.person_id)
     return render_template('photo.html', tree=tree, people=people, photo=photo, tags=tags)

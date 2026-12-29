@@ -134,8 +134,17 @@ def revoke(item_id):
 
 
 @forms_bp.after_request
-def no_referrer(response):
-    response.headers['Referrer-Policy'] = 'no-referrer'
+def questionnaire_headers(response):
+    # The public URL contains a one-use bearer. Never send it in Referer,
+    # including validation errors, redirects and expired/used links. The
+    # owner's one-time link display stays equally private. Authenticated
+    # forms have no bearer in their URLs: allow same-origin Referer there
+    # so Flask-WTF's normal strict HTTPS checks can validate actual browsers.
+    if request.endpoint in ('forms.answer', 'forms.thanks', 'forms.create_link'):
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        response.headers['Cache-Control'] = 'private, no-store'
+    else:
+        response.headers['Referrer-Policy'] = 'same-origin'
     response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     return response
 

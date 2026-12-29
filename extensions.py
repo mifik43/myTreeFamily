@@ -44,7 +44,7 @@ mail = SiteMail()
 
 def _origin(value, *, origin_header=False):
     """Normalize only the scheme, host and effective port; never log a URL
-    which may contain a password-reset secret. Reject malformed headers."""
+    which may contain a reset or questionnaire bearer. Reject malformed headers."""
     if not isinstance(value, str) or not value or len(value) > 4096 or any(c.isspace() for c in value):
         return None
     try:
@@ -60,8 +60,8 @@ def _origin(value, *, origin_header=False):
         return None
 
 
-def _reset_origin_allowed():
-    """A reset page can intentionally send no Referer (it contains a secret).
+def _secret_form_origin_allowed():
+    """A bearer-link page intentionally sends no Referer (it contains a secret).
     The synchronizer token is still mandatory. Reject explicit foreign origins
     and cross-site browser navigation; use PUBLIC_BASE_URL as the trusted
     external origin when a reverse proxy presents an internal host to Flask.
@@ -79,17 +79,19 @@ def _reset_origin_allowed():
         return False
     # Privacy settings and no-referrer may suppress both headers. The signed
     # CSRF token is still bound to the browser's session and checked above.
-    # An explicitly same-site but different-origin request is not a reset form.
+    # An explicitly same-site but different-origin request is not accepted.
     return True
 
 
 class FamilyCSRFProtect(CSRFProtect):
     def protect(self, *args, **kwargs):
         # All other routes keep Flask-WTF's ordinary strict HTTPS validation.
-        # The reset POST never bypasses CSRF: validate the same signed,
-        # session-bound, time-limited synchronizer token without requiring a
-        # Referer that could be stripped by privacy settings or a proxy.
-        if request.endpoint != 'accounts.reset' or request.method != 'POST':
+        # Only the two public bearer-link POST endpoints intentionally hide
+        # Referer to avoid leaking the single-use token in the URL. Both still
+        # validate the signed, session-bound, time-limited synchronizer token
+        # and reject explicit foreign origins. Authenticated questionnaire
+        # administration and all other forms keep strict HTTPS validation.
+        if request.endpoint not in ('accounts.reset', 'forms.answer') or request.method != 'POST':
             return super().protect(*args, **kwargs)
         field = current_app.config['WTF_CSRF_FIELD_NAME']
         token = request.form.get(field)
@@ -102,8 +104,8 @@ class FamilyCSRFProtect(CSRFProtect):
             validate_csrf(token)
         except ValidationError as exc:
             raise CSRFError(str(exc)) from exc
-        if not _reset_origin_allowed():
-            raise CSRFError('Reset form origin mismatch.')
+        if not _secret_form_origin_allowed():
+            raise CSRFError('Bearer form origin mismatch.')
         g.csrf_valid = True
 
 

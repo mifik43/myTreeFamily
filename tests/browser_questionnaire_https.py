@@ -160,7 +160,7 @@ def main(baseline=False):
                 page.get_by_role('button',name='Создать анкету для новой персоны').click()
                 expect(page.locator('#survey-link')).to_be_visible()
                 revoked=page.locator('#survey-link').input_value()
-                page.get_by_role('link',name='Анкеты и правки').click()
+                page.get_by_role('main').get_by_role('link',name='Анкеты и правки',exact=True).click()
                 with page.expect_response(lambda r:r.request.method=='POST' and r.url.endswith('/revoke')) as revoke:
                     page.get_by_role('button',name='Отозвать').click()
                 assert revoke.value.status == 302

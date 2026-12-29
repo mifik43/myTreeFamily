@@ -13,15 +13,25 @@
                 <button type="button" class="family-tool" id="familyZoomIn" aria-label="Увеличить масштаб">＋</button>
                 <button type="button" class="family-tool" id="familyFit">По ширине</button>
             </div>
-            <label class="family-find-label">Найти персону
-                <select id="familyFind">
-                    <option value="">Выберите человека</option>
-                    {% for p in persons if p.id in hierarchy.positions %}
-                    <option value="{{ p.id }}">{{ p.full_name }}{% if p.birth_year %} · {{ p.birth_year }}{% endif %}</option>
-                    {% endfor %}
-                </select>
-            </label>
-            <button type="button" id="familyFindButton" class="family-tool" disabled>Показать</button>
+            <div class="family-find">
+                <label class="family-find-label" for="familyFindSearch">Найти персону
+                    <input type="search" id="familyFindSearch" maxlength="160" placeholder="Фамилия, имя или год" autocomplete="off" aria-describedby="familyFindHint familyFindStatus">
+                </label>
+                <div class="family-find-results">
+                    <label class="family-find-label" for="familyFind">Совпадения
+                        <select id="familyFind" aria-describedby="familyFindStatus">
+                            <option value="">Выберите человека</option>
+                            {% set shown = namespace(count=0) %}
+                            {% for p in persons if p.id in hierarchy.positions %}
+                            {% if shown.count < 50 %}<option value="{{ p.id }}">{{ p.full_name }}{% if p.birth_year %} · {{ p.birth_year }}{% endif %}</option>{% set shown.count = shown.count + 1 %}{% endif %}
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <button type="button" id="familyFindButton" class="family-tool" disabled>Показать</button>
+                </div>
+                <p id="familyFindHint" class="family-find-status">Поиск по отображаемым карточкам. Е и ё считаются одной буквой.</p>
+                <p id="familyFindStatus" class="family-find-status" role="status" aria-live="polite"></p>
+            </div>
         </div>
         <div class="family-tree-legend" aria-label="Условные обозначения">
             <span><i class="family-legend-line family-legend-parent" aria-hidden="true"></i> Родители → дети</span>
@@ -77,6 +87,7 @@
         </section>
         {% endfor %}
     </div>
+    <button type="button" id="familyReturnToFind" class="family-tool family-return-find" hidden>↑ К поиску</button>
     <script type="application/json" id="familyHierarchyData">{{ hierarchy.edges|tojson }}</script>
     <script src="{{ url_for('static', filename='family-tree.js') }}" defer></script>
     {% endif %}

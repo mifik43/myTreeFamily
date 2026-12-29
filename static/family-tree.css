@@ -37,3 +37,16 @@
 .family-hierarchy:not(.family-show-extra) .family-link-other{display:none}
 @media(max-width:600px){.family-tree-toolbar{padding:14px 12px 10px}.family-tree-controls{gap:9px}.family-find-label{width:100%;flex-basis:100%}.family-find-label select{width:100%}.family-branches{padding:6px;gap:10px}.family-branch-header{padding:10px}.family-tree-legend{gap:8px;display:grid}}
 [data-bs-theme="dark"] .family-hierarchy{--family-surface:#1f2937;--family-panel:#172131;--family-text:#e5eaf2;--family-muted:#aab8ca;--family-border:#354963;--family-primary:#9abcf7;--family-line:#8197b6}[data-bs-theme="dark"] .family-person-card{border-color:#43556e;box-shadow:0 3px 12px #0005}[data-bs-theme="dark"] .family-person-initial{background:#304661;color:#d4e4ff}[data-bs-theme="dark"] .family-tool,[data-bs-theme="dark"] .family-find-label select{border-color:#526b8b}[data-bs-theme="dark"] .family-tree-warning{background:#3d2c1b;color:#f5d399}[data-bs-theme="dark"] .family-tree-svg .family-link-spouse{stroke:#d7a9ce}
+/* Hierarchy navigation remains compact on a phone and does not overflow long names. */
+.family-find{flex:1 1 420px;min-width:0;max-width:100%;display:grid;gap:6px}
+.family-find .family-find-label{flex:auto;min-width:0;width:100%;max-width:100%}
+.family-find-label input{font:inherit;font-size:1rem;color:var(--family-text);background:var(--family-surface);border:1px solid #b7c8dd;border-radius:9px;min-height:44px;padding:8px 12px;width:100%}
+.family-find-results{display:flex;align-items:end;gap:8px;min-width:0;flex-wrap:wrap}
+.family-find-results .family-find-label{flex:1 1 240px;min-width:0}
+.family-find-results select{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
+.family-find-status{margin:0;color:var(--family-muted);font-size:.84rem}
+.family-find-label input:focus-visible{outline:3px solid #387ada;outline-offset:3px}
+.family-return-find[hidden]{display:none}
+.family-return-find{position:fixed;right:16px;bottom:20px;z-index:1010;box-shadow:0 3px 14px #0003}
+@media(max-width:768px){.family-return-find{right:12px;bottom:calc(78px + env(safe-area-inset-bottom))}}
+[data-bs-theme="dark"] .family-find-label input{border-color:#526b8b}

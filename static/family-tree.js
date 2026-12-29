@@ -121,15 +121,87 @@
         stages.forEach(s=>s.parentElement.parentElement.scrollLeft=0);
     });
     document.getElementById('familyExtraLinks').addEventListener('change',e=>root.classList.toggle('family-show-extra',e.target.checked));
-    const find=document.getElementById('familyFind'),findButton=document.getElementById('familyFindButton');
-    find.addEventListener('change',()=>findButton.disabled=!find.value);
-    findButton.addEventListener('click',()=>{
-        const card=cardById.get(find.value);if(!card)return;
-        root.querySelectorAll('.family-highlight').forEach(c=>c.classList.remove('family-highlight'));
-        card.classList.add('family-highlight');
-        card.scrollIntoView({block:'center',inline:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-        card.focus({preventScroll:true});
+    const search = document.getElementById('familyFindSearch');
+    const find = document.getElementById('familyFind');
+    const findButton = document.getElementById('familyFindButton');
+    const findStatus = document.getElementById('familyFindStatus');
+    const returnButton = document.getElementById('familyReturnToFind');
+    const familyBranches = [...root.querySelectorAll('.family-branch')];
+    const branchNumber = new Map(familyBranches.map((branch, index) => [branch, index + 1]));
+    const normalize = value => String(value).toLocaleLowerCase('ru-RU').replace(/ё/g, 'е').trim();
+    const LIMIT = 50;
+    // Build the picker only from cards already rendered for the authorized,
+    // filtered tree. Dates and branch labels are already visible on the graph.
+    const entries = [...cardById].map(([id, card]) => {
+        const name = card.querySelector('.family-person-text strong')?.textContent.trim() || '';
+        const dates = card.querySelector('.family-person-dates')?.textContent.trim() || '';
+        const branch = branchNumber.get(card.closest('.family-branch'));
+        const generation = Number(card.dataset.generation) + 1;
+        return {id, label: `${name} · ${dates} · Ветвь ${branch} · Поколение ${generation}`,
+                haystack: normalize(name + ' ' + dates)};
+    }).sort((a,b) => a.label.localeCompare(b.label, 'ru', {numeric: true}) || Number(a.id) - Number(b.id));
+
+    function updateMatches() {
+        const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+        let count = 0;
+        const options = [new Option('Выберите человека', '')];
+        for (const entry of entries) {
+            if (!terms.every(term => entry.haystack.includes(term))) continue;
+            count++;
+            if (count <= LIMIT) options.push(new Option(entry.label, entry.id));
+        }
+        find.replaceChildren(...options);
+        if (count === 1) find.value = options[1].value;
+        findButton.disabled = !find.value;
+        find.disabled = count === 0;
+        findStatus.textContent = count === 0 ? 'Среди отображаемых карточек никто не найден.' :
+            count > LIMIT ? `Найдено ${count}, показано ${LIMIT}. Уточните фамилию, имя или год.` :
+            `Найдено ${count}. Выберите совпадение и нажмите «Показать».`;
+    }
+    let inputFrame = 0;
+    search.addEventListener('input', () => {
+        cancelAnimationFrame(inputFrame);
+        inputFrame = requestAnimationFrame(updateMatches);
     });
+    find.addEventListener('change', () => findButton.disabled = !find.value);
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let returnFrame = 0;
+    function updateReturn() {
+        const area = root.getBoundingClientRect();
+        returnButton.hidden = !(search.getBoundingClientRect().bottom < 0 && area.bottom > 0 && area.top < innerHeight);
+    }
+    function queueReturn() {
+        if (returnFrame) return;
+        returnFrame = requestAnimationFrame(() => { returnFrame = 0; updateReturn(); });
+    }
+    window.addEventListener('scroll', queueReturn, {passive: true});
+    window.addEventListener('resize', queueReturn, {passive: true});
+    function showSelected() {
+        const card = cardById.get(find.value);
+        if (!card) return;
+        root.querySelectorAll('.family-highlight').forEach(c => c.classList.remove('family-highlight'));
+        card.classList.add('family-highlight');
+        card.scrollIntoView({block: 'center', inline: 'center', behavior: reduced() ? 'auto' : 'smooth'});
+        card.focus({preventScroll: true});
+        queueReturn();
+    }
+    findButton.addEventListener('click', showSelected);
+    search.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        cancelAnimationFrame(inputFrame);
+        updateMatches();
+        if (find.value) showSelected();
+        else if (!find.disabled) find.focus();
+    });
+    returnButton.addEventListener('click', () => {
+        search.focus({preventScroll: true});
+        search.scrollIntoView({block: 'center', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth'});
+        search.select();
+        queueReturn();
+    });
+    updateMatches();
+    updateReturn();
     // Default to legible cards, with native horizontal scrolling on a phone.
     setZoom(1,false);
 })();

@@ -5,7 +5,7 @@ import subprocess
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
-from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request,
+from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request, jsonify,
                    send_from_directory, url_for)
 from activity import log_event
 from flask_login import login_required
@@ -42,6 +42,17 @@ def records(tree):
     return Memory.query.join(Person).filter(Person.tree_id == tree.id, Person.deleted_at.is_(None))
 
 
+def json_upload():
+    return request.headers.get('Accept') == 'application/json'
+
+
+def upload_error(message, status=422):
+    if json_upload():
+        return jsonify(saved=False, error=message), status
+    flash(message, 'warning')
+    return None
+
+
 @memories_bp.route('', methods=['GET', 'POST'])
 @login_required
 def index():
@@ -56,7 +67,9 @@ def index():
         description = request.form.get('description', '').strip()
         upload = request.files.get('recording')
         if not selected or not title or len(title) > 200 or len(description) > 4000 or not upload:
-            flash('Укажите человека, название и аудиозапись.', 'warning')
+            failed = upload_error('Укажите человека, название и аудиозапись.')
+            if failed is not None:
+                return failed
         else:
             folder = memory_folder()
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -68,9 +81,13 @@ def index():
                 try:
                     ext = inspect_recording(tmp.name)
                 except (subprocess.SubprocessError, ValueError):
-                    flash('Не удалось прочитать аудиофайл. Выберите запись без видеодорожки.', 'warning')
+                    failed = upload_error('Не удалось прочитать аудиофайл. Выберите запись без видеодорожки.')
+                    if failed is not None:
+                        return failed
                 except OSError:
-                    flash('На сервере недоступна проверка аудио через ffprobe.', 'warning')
+                    failed = upload_error('На сервере недоступна проверка аудио через ffprobe.', 503)
+                    if failed is not None:
+                        return failed
                 else:
                     name = f'{uuid4().hex}.{ext}'
                     path = folder / name
@@ -80,11 +97,26 @@ def index():
                                               filename=name))
                         log_event(tree.id, 'files', 'Добавлена аудиозапись', person=people[selected])
                         db.session.commit()
-                    except Exception:
-                        path.unlink(missing_ok=True)
-                        raise
+                    except Exception as error:
+                        # A disconnected COMMIT can already have succeeded. Do
+                        # not destroy a recording referenced by a persisted row,
+                        # or when the database outcome cannot be established.
+                        try:
+                            db.session.rollback()
+                            if Memory.query.filter_by(filename=name).with_entities(Memory.id).first() is None:
+                                path.unlink(missing_ok=True)
+                        except Exception as cleanup_error:
+                            current_app.logger.warning('Аудиофайл оставлен для безопасной проверки (%s).', type(cleanup_error).__name__)
+                        current_app.logger.warning('Не удалось подтвердить сохранение аудио (%s).', type(error).__name__)
+                        if json_upload():
+                            # No saved flag: the outcome may be unknown.
+                            return jsonify(error='Сохранение не подтверждено.'), 503
+                        abort(503, 'Сохранение не подтверждено. Проверьте список перед повтором.')
                     flash('Воспоминание сохранено.', 'success')
-                    return redirect(url_for('memories.index', person=selected))
+                    location = url_for('memories.index', person=selected)
+                    if json_upload():
+                        return jsonify(saved=True, location=location), 201
+                    return redirect(location)
     query = records(tree)
     if selected:
         query = query.filter(Memory.person_id == selected)
@@ -96,6 +128,8 @@ def index():
 
 @memories_bp.errorhandler(413)
 def too_large(error):
+    if json_upload():
+        return jsonify(saved=False, error='Слишком большой файл. Выберите аудиофайл меньшего размера.'), 413
     return render_template('document_limit.html', audio=True), 413
 
 

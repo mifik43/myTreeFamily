@@ -6,7 +6,7 @@
 {% if full_access and people %}
 <details class="card card-body mb-4" {% if request.method == 'POST' %}open{% endif %}>
     <summary>＋ Записать или загрузить воспоминание</summary>
-    <form method="post" action="{{ url_for('memories.index') }}" enctype="multipart/form-data" id="memory-form" class="mt-3">
+    <form method="post" action="{{ url_for('memories.index') }}" enctype="multipart/form-data" id="memory-form" data-audio-limit="{{ config.AUDIO_LIMIT }}" class="mt-3">
         {{ context(tree) }}
         <div class="row g-3">
             <label class="col-md-6">Чья карточка
@@ -24,6 +24,11 @@
             <span class="text-secondary" id="record-status" role="status">Для записи с микрофона откройте сайт через HTTPS или localhost.</span>
         </div>
         <audio id="listen" class="w-100" controls hidden></audio>
+        <div class="d-flex flex-wrap gap-2 my-2 align-items-center">
+            <a id="download-local" class="btn btn-sm btn-outline-secondary" download hidden>Скачать локальную копию</a>
+            <a id="check-memory-list" class="btn btn-sm btn-outline-primary" href="{{ url_for('memories.index', person=selected) }}" target="_blank" rel="noopener" hidden>Проверить список в новой вкладке</a>
+            <button type="button" id="retry-memory" class="btn btn-sm btn-outline-secondary" hidden>Я проверил список, разрешить повтор</button>
+        </div>
         <p>Запись с микрофона остановится через 30 минут. Перед сохранением её можно прослушать. Все участники дерева смогут воспроизвести и скачать файл. Заручитесь согласием рассказчика.</p>
         <button id="save-memory" class="btn btn-primary">Сохранить воспоминание</button>
     </form>

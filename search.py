@@ -130,15 +130,64 @@ def index():
                            sections=SECTIONS, section=section, page=page, total=count, more=count > page * PER_PAGE)
 
 
+def live_result(tree, kind, key):
+    """Recheck precisely one currently visible result, without loading its text.
+
+    Return (exists, current_parent). A deleted/foreign/private material is
+    indistinguishable from an absent result to the caller.
+    """
+    if kind == 'people':
+        query, model = get_active_persons(tree.id), Person
+    elif kind == 'articles':
+        query, model = Article.query.filter_by(tree_id=tree.id), Article
+    elif kind == 'documents':
+        query, model = visible(tree), Document
+    elif kind == 'stories':
+        query, model = Story.query.filter_by(tree_id=tree.id).filter(
+            ~Story.people.any() | Story.people.any((Person.tree_id == tree.id) & Person.deleted_at.is_(None))), Story
+    elif kind == 'photos':
+        query, model = pictures(tree), Photo
+    elif kind == 'albums':
+        query, model = Album.query.filter_by(tree_id=tree.id), Album
+    elif kind == 'audio':
+        query, model = records(tree), Memory
+    elif kind == 'news':
+        query, model = NewsPost.query.filter_by(tree_id=tree.id), NewsPost
+    elif kind in ('moves', 'comments'):
+        model = Relocation if kind == 'moves' else Comment
+        row = model.query.join(Person).filter(model.id == key, Person.tree_id == tree.id,
+                                             Person.deleted_at.is_(None)).with_entities(model.person_id).first()
+        return (True, row[0]) if row else (False, None)
+    else:
+        abort(400)
+    return query.filter(model.id == key).with_entities(model.id).first() is not None, None
+
+
+def unavailable_result():
+    # Resume the submitted search, not an arbitrary redirect target. Always
+    # re-run page one because the old result set has changed.
+    query = request.form.get('q', '').strip()[:160]
+    section = request.form.get('section', '')
+    scope = request.form.get('scope', 'current')
+    return render_template('search_result_unavailable.html', tree=get_active_tree(), query=query,
+                           section=section if section in SECTIONS else '',
+                           scope=scope if scope in ('current', 'all') else 'current'), 409
+
+
 @search_bp.post('/search/open')
 @login_required
 def open_result():
     tree_id = request.form.get('target_tree', type=int)
-    if not any(p.tree_id == tree_id for p in available_permissions()):
+    permission = next((p for p in available_permissions() if p.tree_id == tree_id), None)
+    if not permission:
         abort(403)
     key = request.form.get('key', type=int)
-    if not key or not 0 < key < 2**63:
+    kind = request.form.get('kind')
+    if not key or not 0 < key < 2**63 or kind not in SECTIONS:
         abort(400)
-    url = destination(request.form.get('kind'), key, request.form.get('parent', type=int))
+    exists, parent = live_result(permission.tree, kind, key)
+    if not exists or (kind in ('moves', 'comments') and request.form.get('parent', type=int) != parent):
+        return unavailable_result()
+    url = destination(kind, key, parent)
     session['active_tree_id'] = tree_id
     return redirect(url)

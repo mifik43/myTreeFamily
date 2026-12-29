@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card card-body mt-3">
+    <h1>Результат недоступен</h1>
+    <p>Материал мог быть удалён, изменён или скрыт после поиска. Текущее дерево не изменилось.</p>
+    <p class="text-secondary">Текущее дерево: <strong>{{ tree.name }}</strong></p>
+    <div><a class="btn btn-primary" href="{{ url_for('search.index', q=query, section=section, scope=scope) }}">Обновить результаты поиска</a></div>
+</div>
+{% endblock %}

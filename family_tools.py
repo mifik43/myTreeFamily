@@ -13,30 +13,51 @@ def marriages_for(people):
                                  Marriage.wife_id.in_(people.keys())).all()
 
 
+def annual_date(source, year):
+    if not source or source.year > year:
+        return None
+    try:
+        return source.replace(year=year)
+    except ValueError:
+        # 29 февраля показываем в последний день февраля.
+        return date(year, 2, 28)
+
+
+def birthday_label(person, day):
+    if not any((person.death_year, person.death_month, person.death_day, person.death_notes)):
+        return 'День рождения'
+    if person.death_year:
+        if day.year < person.death_year:
+            return 'День рождения'
+        if day.year == person.death_year:
+            death = person.death_date_obj
+            if death and day < death:
+                return 'День рождения'
+            # With only a known month, an earlier month is definitely before
+            # death; the same month (or an unknown month) is uncertain.
+            if not death and person.death_month and 1 <= person.death_month <= 12 and day.month < person.death_month:
+                return 'День рождения'
+    return 'Дата рождения'
+
+
 def family_events(people, marriages, year):
     events = []
 
-    def add(source, label, person, spouse=None):
-        if not source or source.year > year:
-            return
-        try:
-            day = source.replace(year=year)
-        except ValueError:
-            # 29 февраля показываем в последний день февраля.
-            day = date(year, 2, 28)
-        events.append((day, label, person, spouse, source))
-
     for p in people.values():
         born = p.birth_date_obj
-        if (not p.death_year and not p.death_notes) or (p.death_year and p.death_year > year):
-            add(born, 'День рождения', p)
-        else:
-            add(born, 'Дата рождения', p)
-        add(p.death_date_obj, 'День памяти', p)
+        birthday = annual_date(born, year)
+        if birthday:
+            events.append((birthday, birthday_label(p, birthday), p, None, born))
+        death = p.death_date_obj
+        memorial = annual_date(death, year)
+        if memorial:
+            events.append((memorial, 'День памяти', p, None, death))
     for m in marriages:
-        if m.divorce_date and m.divorce_date.year <= year:
-            continue
-        add(m.marriage_date, 'Годовщина свадьбы', people[m.husband_id], people[m.wife_id])
+        anniversary = annual_date(m.marriage_date, year)
+        # The marriage still existed before its actual dissolution date,
+        # even if the anniversary and divorce occurred in the same year.
+        if anniversary and (not m.divorce_date or anniversary < m.divorce_date):
+            events.append((anniversary, 'Годовщина свадьбы', people[m.husband_id], people[m.wife_id], m.marriage_date))
     return sorted(events, key=lambda e: (e[0], e[2].full_name))
 
 

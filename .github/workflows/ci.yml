@@ -76,3 +76,4 @@ jobs:
           python tests/browser_child_parent_choice.py
           python tests/browser_photo_tag_position.py
           python tests/browser_document_draft.py
+          python tests/browser_calendar_event_boundaries.py

@@ -66,8 +66,9 @@
 {% endif %}
 <form method="get" class="card card-body mb-4" action="{{ url_for('main.tree_detail') }}">
     <input type="hidden" name="view" value="{{ view }}">
+    <input type="hidden" name="tree_context" value="{{ tree.id }}">
     <div class="d-flex flex-wrap gap-2 align-items-center search-bar">
-        <input type="search" name="search" class="form-control flex-grow-1" placeholder="Поиск по ФИО" aria-label="Поиск по ФИО" value="{{ search_query }}">
+        <input type="search" name="search" maxlength="200" class="form-control flex-grow-1" placeholder="Поиск по ФИО" aria-label="Поиск по ФИО" value="{{ search_query }}">
         <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#advanced" aria-controls="advanced" aria-expanded="{{ 'true' if advanced else 'false' }}">Фильтры</button>
         <button class="btn btn-primary">Искать</button>
         {% if filters %}<a class="btn btn-link" href="{{ url_for('main.tree_detail', view=view) }}">Сбросить</a>{% endif %}
@@ -105,7 +106,8 @@
             <a href="{{ url_for('main.tree_detail', view=key, **filters) }}" {% if view == key %}aria-current="page"{% endif %}>{{ title }}</a>
         {% endfor %}
     </nav>
-    <span class="text-secondary">Персон · {{ persons|length }}{% if filters or (view == "tree" and graph_mode != "all") %} из {{ total }}{% endif %}</span>
+    {% if view == 'table' %}<span class="text-secondary" role="status">Персон · {{ count }}{% if filters %} из {{ total }}{% endif %}{% if count %} · показано {{ page_first }}–{{ page_last }}{% endif %}</span>
+    {% else %}<span class="text-secondary">Персон · {{ persons|length }}{% if filters or (view == 'tree' and graph_mode != 'all') %} из {{ total }}{% endif %}</span>{% endif %}
 </div>
 
 {% if not persons %}
@@ -118,12 +120,20 @@
     {% if full_access %}
     <form method="post" id="mass" action="{{ url_for('person.mass_action') }}" class="mb-3">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="tree_context" value="{{ tree.id }}">
+        <label class="form-check-label d-inline-flex align-items-center gap-2 mb-2"><input type="checkbox" class="form-check-input m-0" id="select-all"> Выбрать все на странице</label>
         <div id="selection" class="align-items-center flex-wrap gap-2" hidden>
             <strong id="selected-count" aria-live="polite"></strong>
-            <select name="parent_id" class="form-select w-auto" aria-label="Общий родитель">
-                <option value="">Выберите родителя</option>
-                {% for p in all_persons %}<option value="{{ p.id }}">{{ p.full_name }} · {{ p.birth_year or '—' }}</option>{% endfor %}
-            </select>
+            <div class="w-100">
+                <p class="small text-secondary mb-2">Выбор действует только на текущей странице. Чтобы выбрать родителя с другой страницы, воспользуйтесь поиском ниже.</p>
+                <label for="parent-search" class="form-label">Найти родителя во всём дереве</label>
+                <div class="input-group mb-2"><input type="search" id="parent-search" class="form-control" maxlength="200" placeholder="Фамилия или имя (е = ё)"><button type="button" class="btn btn-outline-secondary" id="parent-search-button">Найти</button></div>
+                <div class="small text-muted mb-1" role="status" id="parent-search-status"></div>
+                <select name="parent_id" id="parent-choice" class="form-select mw-100" aria-label="Общий родитель">
+                    <option value="">Выберите родителя</option>
+                    {% for p in persons %}<option value="{{ p.id }}">{{ p.full_name }} · {{ p.birth_year or '—' }}</option>{% endfor %}
+                </select>
+            </div>
             <button name="action" value="assign_parent" class="btn btn-outline-primary">Назначить родителя</button>
             {% if owner and permissions|length > 1 %}
             <select class="form-select w-auto" name="target_tree_id" aria-label="Дерево назначения">
@@ -142,7 +152,7 @@
         <table class="table table-hover align-middle mb-0 people">
             <thead>
                 <tr>
-                    {% if full_access %}<th><input type="checkbox" class="form-check-input" id="select-all" aria-label="Выбрать все"></th>{% endif %}
+                    {% if full_access %}<th scope="col">Выбор</th>{% endif %}
                     <th>Фамилия, имя и отчество</th><th>Дата рождения</th><th>Город рождения</th><th></th>
                 </tr>
             </thead>
@@ -161,6 +171,7 @@
                         {% if full_access %}
                         <form method="post" action="{{ url_for('person.delete_person', person_id=p.id) }}" class="d-inline" onsubmit="return confirm('Переместить персону в корзину?')">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="tree_context" value="{{ tree.id }}">
                             <button class="btn btn-sm btn-outline-danger">В корзину</button>
                         </form>
                         {% endif %}
@@ -170,6 +181,19 @@
             </tbody>
         </table>
     </div>
+    {% if directory_pages > 1 %}
+    <nav class="d-flex flex-wrap gap-2 align-items-center mt-3" aria-label="Страницы персон">
+        {% if directory_page > 1 %}<a class="btn btn-outline-primary" href="{{ url_for('main.tree_detail', view='table', page=directory_page - 1, tree_context=tree.id, **filters) }}">← Назад</a>{% endif %}
+        <span class="text-muted" aria-current="page">Страница {{ directory_page }} из {{ directory_pages }}</span>
+        {% if directory_page < directory_pages %}<a class="btn btn-outline-primary" href="{{ url_for('main.tree_detail', view='table', page=directory_page + 1, tree_context=tree.id, **filters) }}">Далее →</a>{% endif %}
+        <form method="get" class="d-flex gap-2 align-items-center" action="{{ url_for('main.tree_detail') }}">
+            <input type="hidden" name="view" value="table"><input type="hidden" name="tree_context" value="{{ tree.id }}">
+            {% for key,value in filters.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+            <input class="form-control" type="number" min="1" max="{{ directory_pages }}" name="page" value="{{ directory_page }}" aria-label="Номер страницы" style="width:6rem" required>
+            <button class="btn btn-outline-secondary">Перейти</button>
+        </form>
+    </nav>
+    {% endif %}
 {% elif view == 'tree_view' %}
     {% include "_hierarchy.html" %}
 {% elif view == 'list' %}
@@ -220,10 +244,43 @@
     };
     boxes.forEach(box => box.onchange = showSelection);
     showSelection();
+    const parentSearch = document.querySelector('#parent-search');
+    const parentButton = document.querySelector('#parent-search-button');
+    const parentChoice = document.querySelector('#parent-choice');
+    const parentStatus = document.querySelector('#parent-search-status');
+    async function findParent() {
+        parentButton.disabled = true;
+        parentStatus.textContent = 'Ищем…';
+        const url = new URL({{ url_for('main.tree_data')|tojson }}, window.location.origin);
+        url.searchParams.set('tree_context', {{ tree.id|tojson }});
+        url.searchParams.set('search', parentSearch.value.trim());
+        url.searchParams.set('ye', '1');
+        try {
+            const response = await fetch(url, {cache: 'no-store', credentials: 'same-origin'});
+            if (!response.ok) throw new Error('search');
+            const data = await response.json();
+            parentChoice.replaceChildren(new Option('Выберите родителя', ''));
+            for (const person of data.persons) {
+                parentChoice.add(new Option(person.full_name + ' · ' + person.birth_display, String(person.id)));
+            }
+            parentStatus.textContent = data.total ? 'Показано ' + data.persons.length + ' из ' + data.total + (data.has_more ? '. Уточните фамилию или имя.' : '.') : 'Никого не нашли.';
+        } catch (error) {
+            parentChoice.replaceChildren(new Option('Выберите родителя', ''));
+            parentStatus.textContent = 'Не удалось загрузить список. Возможно, дерево изменилось — откройте его заново.';
+        } finally {
+            parentButton.disabled = false;
+        }
+    }
+    parentButton.onclick = findParent;
+    parentSearch.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); if (!parentButton.disabled) findParent(); }
+    });
     document.querySelector('#mass').onsubmit = event => {
+        if (!event.submitter) return false;
         if (event.submitter.value === 'delete') return confirm('Переместить выбранные записи в корзину?');
         if (event.submitter.value === 'move') return confirm('Перенести карточки без связей, комментариев и запросов в выбранное дерево?');
-        return confirm('Назначить выбранного родителя? Ранее указанный отец или мать будут заменены.');
+        if (!parentChoice.value) { parentStatus.textContent = 'Выберите родителя из списка.'; parentChoice.focus(); return false; }
+        return confirm('Назначить: ' + parentChoice.selectedOptions[0].textContent + '? Ранее указанный отец или мать будут заменены.');
     };
 </script>
 {% elif persons and view == 'tree' %}

@@ -11,7 +11,7 @@ from family_tools import MONTHS, family_events, kinship, marriages_for
 from family_graph import graph_data, hierarchy_data
 from gedcom import MAX_GEDCOM_BYTES, dump_tree, plan_tree, preview_tree, load_plan
 from flask import (Blueprint, render_template, redirect, url_for, request,
-                   abort, session, flash, send_file, current_app)
+                   abort, session, flash, send_file, current_app, jsonify)
 from activity import log_event
 from flask_login import login_required, current_user
 from models import db, GraphPosition, Person, Marriage, MergeRequest, Tree, TreePermission, GedcomImportReceipt
@@ -19,6 +19,8 @@ from access import generate_invite
 from occasions import local_day
 from helpers import available_permissions, get_active_tree, get_active_persons, ensure_personal_tree, tree_role
 from utils import apply_filters
+from tree_directory import (DirectoryFilter, FILTER_KEYS, PAGE_SIZE, directory_base, directory_display,
+                            directory_page, directory_surnames, masculine_surname)
 from merges import duplicate_pairs, related_requests
 import openpyxl
 
@@ -27,13 +29,12 @@ main_bp = Blueprint('main', __name__)
 # ----------------------------------------------------------------------
 # Вспомогательные функции
 # ----------------------------------------------------------------------
-def masculine_surname(s):
-    """Приводит женскую фамилию к мужской форме."""
-    if s.endswith(('ова', 'ева', 'ёва', 'ина', 'ына')):
-        return s[:-1]
-    if s.endswith(('ская', 'цкая')):
-        return s[:-2] + 'ий'
-    return s
+def checked_directory_args(tree):
+    if 'tree_context' in request.args and request.args.getlist('tree_context') != [str(tree.id)]:
+        abort(409, 'Дерево изменилось. Откройте нужное дерево заново.')
+    if any(len(request.args.get(key, '')) > 200 for key in FILTER_KEYS):
+        abort(400, 'Слишком длинное значение фильтра.')
+    return DirectoryFilter.from_args(request.args), max(1, min(100000, request.args.get('page', 1, type=int)))
 
 
 # ----------------------------------------------------------------------
@@ -76,42 +77,34 @@ def tree_detail():
         return redirect(url_for('auth.login'))
 
     view = request.args.get('view', 'table')
-    surname_filter = request.args.get('surname', '').strip()
+    if view not in ('table', 'list', 'tree', 'tree_view'):
+        view = 'table'
+    selected, page = checked_directory_args(tree)
+    filters = {k: v for k, v in request.args.items() if v and k in FILTER_KEYS}
+    common_params = dict(filters=filters, tree=tree, current_surname=selected.surname,
+        search_query=selected.search, ye=selected.ye, birth_year_from=selected.year_from,
+        birth_year_to=selected.year_to, birth_city_search=selected.city,
+        extra_info_search=selected.note, active_tree=tree)
+    if view == 'table':
+        rows, count = directory_page(tree.id, selected, page)
+        pages = max(1, (count + PAGE_SIZE - 1) // PAGE_SIZE)
+        if page > pages:
+            return redirect(url_for('main.tree_detail', view='table', page=pages, tree_context=tree.id, **filters))
+        people = [directory_display(row) for row in rows]
+        return render_template('tree_detail.html', view='table', persons=people, total=directory_base(tree.id).with_entities(db.func.count(Person.id)).scalar() if filters else count,
+            surnames=directory_surnames(tree.id), count=count, directory_page=page, directory_pages=pages,
+            page_first=(page - 1) * PAGE_SIZE + 1 if count else 0,
+            page_last=min(page * PAGE_SIZE, count), **common_params)
 
-    persons_query = get_active_persons(tree_id=tree.id).order_by(Person.surname, Person.name)
-    all_persons = persons_query.all()
-    surnames = sorted(list({masculine_surname(p.surname) for p in all_persons}))
-
-    if surname_filter and surname_filter != 'Все':
-        persons = [p for p in all_persons if masculine_surname(p.surname) == surname_filter]
-    else:
-        persons = all_persons
-
-    search_query = request.args.get('search', '').strip()
-    ye = request.args.get('ye', '0') == '1'
-
-    birth_year_from = request.args.get('birth_year_from', '').strip()
-    birth_year_to = request.args.get('birth_year_to', '').strip()
-    birth_city_search = request.args.get('birth_city_search', '').strip()
-    extra_info_search = request.args.get('extra_info_search', '').strip()
-
-    # Применяем все фильтры через единую функцию
-    persons = apply_filters(persons, search_query, ye, birth_year_from, birth_year_to,
-                            birth_city_search, extra_info_search)
-
-    filters = {k: v for k, v in request.args.items() if v and k in (
-        'surname', 'search', 'ye', 'birth_year_from', 'birth_year_to',
-        'birth_city_search', 'extra_info_search'
-    )}
-    common_params = dict(
-        filters=filters, total=len(all_persons),
-        tree=tree, persons=persons, surnames=surnames, all_persons=all_persons,
-        current_surname=surname_filter,
-        search_query=search_query, ye=ye,
-        birth_year_from=birth_year_from, birth_year_to=birth_year_to,
-        birth_city_search=birth_city_search, extra_info_search=extra_info_search,
-        active_tree=tree
-    )
+    # Graphs and hierarchical lists need all filtered relationship nodes. Their
+    # existing behavior stays unchanged; only the directory is paginated.
+    all_persons = get_active_persons(tree_id=tree.id).order_by(Person.surname, Person.name, Person.id).all()
+    surnames = sorted({masculine_surname(p.surname) for p in all_persons})
+    persons = [p for p in all_persons if masculine_surname(p.surname) == selected.surname] if (
+        selected.surname and selected.surname != 'Все') else all_persons
+    persons = apply_filters(persons, selected.search, selected.ye, selected.year_from,
+                            selected.year_to, selected.city, selected.note)
+    common_params.update(total=len(all_persons), persons=persons, surnames=surnames)
 
     if view == 'tree':
         common_params.update(graph_data(tree, persons, current_user.id, request.args))
@@ -134,8 +127,7 @@ def tree_detail():
         return render_template('tree_detail.html', view=view, root_persons=roots,
                                children=children, **common_params)
 
-    # таблица по умолчанию
-    return render_template('tree_detail.html', view='table', **common_params)
+    abort(400)
 
 
 @main_bp.route('/tree/data')
@@ -144,40 +136,16 @@ def tree_data():
     tree = get_active_tree()
     if not tree:
         return {'error': 'no active tree'}, 403
-
-    page = max(1, request.args.get('page', 1, type=int))
-    per_page = 50
-    surname_filter = request.args.get('surname', '').strip()
-    search_query = request.args.get('search', '').strip()
-    ye = request.args.get('ye', '0') == '1'
-    birth_year_from = request.args.get('birth_year_from', '').strip()
-    birth_year_to = request.args.get('birth_year_to', '').strip()
-    birth_city_search = request.args.get('birth_city_search', '').strip()
-    extra_info_search = request.args.get('extra_info_search', '').strip()
-
-    persons = get_active_persons(tree_id=tree.id).order_by(Person.surname, Person.name).all()
-    if surname_filter and surname_filter != 'Все':
-        persons = [p for p in persons if masculine_surname(p.surname) == surname_filter]
-    persons = apply_filters(persons, search_query, ye, birth_year_from, birth_year_to,
-                            birth_city_search, extra_info_search)
-
-    total = len(persons)
-    start = (page - 1) * per_page
-    end = start + per_page
-    page_persons = persons[start:end]
-
-    data = {
-        'persons': [{
-            'id': p.id,
-            'surname': p.surname,
-            'name': p.name,
-            'patronymic': p.patronymic or '',
-            'birth_display': p.birth_display,
-            'birth_city': p.birth_city or '',
-        } for p in page_persons],
-        'has_more': end < total
-    }
-    return data
+    filters, page = checked_directory_args(tree)
+    rows, total = directory_page(tree.id, filters, page)
+    people = [directory_display(row) for row in rows]
+    response = jsonify({'persons': [{
+        'id': p.id, 'surname': p.surname, 'name': p.name, 'patronymic': p.patronymic or '',
+        'birth_display': p.birth_display, 'birth_city': p.birth_city or '', 'full_name': p.full_name,
+    } for p in people], 'has_more': page * PAGE_SIZE < total, 'total': total, 'page': page})
+    response.cache_control.no_store = True
+    response.cache_control.private = True
+    return response
 
 
 main_bp.add_url_rule('/invite/generate', view_func=login_required(generate_invite), methods=['POST'])

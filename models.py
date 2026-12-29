@@ -55,6 +55,7 @@ class Person(db.Model):
     __tablename__ = 'person'
     __table_args__ = (
         db.Index('ix_person_duplicate_check', 'surname', 'name', 'patronymic', 'birth_year'),
+        db.Index('ix_person_tree_directory', 'tree_id', 'deleted_at', 'surname', 'name', 'id'),
     )
     id = db.Column(db.Integer, primary_key=True)
     tree_id = db.Column(db.Integer, db.ForeignKey('tree.id'), nullable=False)

@@ -303,7 +303,8 @@ h2, h3 { font-size: 1.5rem; }
     .people thead { display: none; }
     .people tr { position: relative; background: white; padding: .75rem .5rem .75rem 2.4rem; border-bottom: 1px solid var(--bs-border-color); }
     .people td { display: block; border: 0; padding: .25rem; }
-    .people td:first-child { position: absolute; left: .65rem; }
+    .people td:first-child:has(input[name=person_ids]) { position: absolute; left: .65rem; }
+    .people td:has(a:not(.btn)) { overflow-wrap: anywhere; }
     .people td:nth-child(2) { font-size: 1rem; }
     .people td:last-child { text-align: left !important; }
     .people td[data-label]::before { content: attr(data-label) " · "; color: var(--bs-secondary-color); }

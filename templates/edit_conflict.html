@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="h3">Карточка изменилась</h1>
+<div class="alert alert-warning" role="alert">С момента открытия формы изменились доступные сведения или права на карточку «{{ person.full_name }}». Ваши правки и файлы <strong>не сохранены</strong>, чтобы не затереть свежие данные. Сравните черновик с текущей карточкой и внесите нужные изменения вручную.</div>
+{% if differences %}
+<div class="row g-2 mb-4">{% for row in differences %}<section class="col-12"><div class="card p-3"><h2 class="h6">{{ row.label }}</h2><div class="row g-2"><div class="col-12 col-md-6"><span class="small text-muted">Текущие сведения</span><p class="mb-0 text-break" style="white-space:pre-wrap">{{ row.actual or '—' }}</p></div><div class="col-12 col-md-6"><span class="small text-muted">Ваш несохранённый черновик</span><p class="mb-0 text-break" style="white-space:pre-wrap">{{ row.proposed or '—' }}</p></div></div></div></section>{% endfor %}</div>
+{% else %}<p>Доступные текстовые поля совпадают. Откройте актуальную форму для продолжения.</p>{% endif %}
+<p class="small text-muted">Фотографии при конфликте не загружаются. Если нужны, выберите их заново после открытия формы.</p>
+<div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" href="{{ url_for('person.edit_person', person_id=person.id) }}">Открыть актуальную форму</a><a class="btn btn-outline-secondary" href="{{ url_for('person.person_detail', person_id=person.id) }}">Отмена · к карточке</a></div>
+{% endblock %}

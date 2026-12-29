@@ -71,3 +71,4 @@ jobs:
           python tests/browser_gedcom_preview.py
           python tests/browser_tree_directory.py
           python tests/browser_family_search.py
+          python tests/browser_edit_guard.py

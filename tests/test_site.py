@@ -59,6 +59,14 @@ class SiteTest(unittest.TestCase):
             session['active_tree_id'] = tree_id or user_id
         return client
 
+    def edit_fields(self, client, person_id, data):
+        path = f'/person/{person_id}/edit'
+        form = client.get(path)
+        self.assertEqual(form.status_code, 200)
+        token = re.search(r'name="edit_token" value="([^"]+)"', form.text)[1]
+        context = re.search(r'name="tree_context" value="([^"]+)"', form.text)[1]
+        return client.post(path, data=dict(data, tree_context=context, edit_token=token))
+
     def send(self):
         result = self.a.post('/merge_request/send/2/1', follow_redirects=True)
         self.assertEqual(result.status_code, 200)
@@ -171,7 +179,7 @@ class SiteTest(unittest.TestCase):
             child = Person.query.filter_by(name='Вера').one()
             self.assertEqual((child.birth_year, child.death_day, child.birth_city), (1984, 2, 'Тула'))
         data['photos'] = (io.BytesIO(b'image'), 'фото.jpg')
-        self.a.post('/person/4/edit', data=data)
+        self.edit_fields(self.a,4,data)
         self.assertIn('value="1984"', self.a.get('/person/4/edit').text)
         with self.a.get('/person/4/photo/2') as photo:
             self.assertEqual(photo.data, b'image')
@@ -511,7 +519,7 @@ class SiteTest(unittest.TestCase):
         path = f'/person/{pid}/edit'
         self.assertEqual(self.editor.post(path, data=data).status_code, 403)
         self.set_role('author')
-        self.assertEqual(self.editor.post(path, data=dict(**data, birth_city='Казань')).status_code, 302)
+        self.assertEqual(self.edit_fields(self.editor,pid,dict(**data, birth_city='Казань')).status_code, 302)
         self.assertIn('Казань', self.b.get(f'/person/{pid}').text)
         self.assertEqual(self.editor.get('/person/2/edit').status_code, 403)
         self.assertEqual(self.editor.post('/confirm_person', data=dict(
@@ -1611,7 +1619,7 @@ class SiteTest(unittest.TestCase):
 
     def test_undo_edit(self):
         path = '/person/2/history'
-        self.editor.post('/person/2/edit', data=dict(surname='Сомова', name='Алёна', birth_city='Ярославль'))
+        self.edit_fields(self.editor,2,dict(surname='Сомова', name='Алёна', birth_city='Ярославль'))
         data = dict(tree_context=2)
         undo = path + '/1/undo'
         page = self.b.get(path)
@@ -1892,7 +1900,7 @@ class SiteTest(unittest.TestCase):
         _, token = self.invite('viewer')
         self.b.post('/invite/' + token)
         self.a.post('/person/1/comments', data=dict(body='Скрытый текст комментария'))
-        self.a.post('/person/1/edit', data=dict(surname='Орлова', name='Алёна', birth_city='Суздаль'))
+        self.edit_fields(self.a,1,dict(surname='Орлова', name='Алёна', birth_city='Суздаль'))
         self.assertEqual(self.b.get('/tree/activity').status_code, 403)
         self.assertEqual(self.editor.get('/tree/activity').status_code, 403)
         page = self.a.get('/tree/activity').text
@@ -2035,7 +2043,7 @@ class SiteTest(unittest.TestCase):
         old = self.acceptance()
         self.assertIn('Омск', self.b.get(review).text)
         self.assertIn('Суздаль', self.b.get(review).text)
-        self.b.post('/person/2/edit', data=dict(name='Алена', surname='Сомова', birth_city='Казань'))
+        self.edit_fields(self.b,2,dict(name='Алена', surname='Сомова', birth_city='Казань'))
         self.assertEqual(self.b.post(review, data=old).status_code, 409)
         self.assertIn('Казань', self.b.get('/person/2').text)
         self.b.post(review, data=self.acceptance())
@@ -2047,7 +2055,7 @@ class SiteTest(unittest.TestCase):
 
     def test_private_fields_and_exports(self):
         from openpyxl import load_workbook
-        self.b.post('/person/2/edit', data=dict(surname='Сомова', name='Алена', extra_info='Тайна',
+        self.edit_fields(self.b,2,dict(surname='Сомова', name='Алена', extra_info='Тайна',
                                                 social_vk='Только свои'))
         path = '/person/2/privacy'
         policy = dict(tree_context=2, notes='owner', contacts='owner')
@@ -2070,7 +2078,7 @@ class SiteTest(unittest.TestCase):
             self.assertIsNone(cells['I2'].value)
         self.assertEqual(self.editor.post('/person/2/history/1/undo', data=dict(tree_context=2)).status_code, 409)
         self.assertEqual(self.editor.post('/person/2/suggest', data=dict(tree_context=2, extra_info='Другой')).status_code, 403)
-        self.editor.post('/person/2/edit', data=dict(surname='Сомова', name='Алена', extra_info='Другой', social_vk='X'))
+        self.edit_fields(self.editor,2,dict(surname='Сомова', name='Алена', extra_info='Другой', social_vk='X'))
         with self.app.app_context():
             p = db.session.get(Person, 2)
             self.assertEqual((p.extra_info, p.social_vk), ('Тайна', 'Только свои'))

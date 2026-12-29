@@ -2,8 +2,10 @@ from pathlib import Path
 from uuid import uuid4
 from quality import completeness
 import revisions
+import edit_guard
 from privacy import can_view, CONTACTS
 from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from flask import (Blueprint, render_template, redirect, url_for,
                    request, flash, abort, current_app, send_from_directory)
 from flask_login import login_required, current_user
@@ -20,7 +22,7 @@ from helpers import get_active_tree, get_active_persons, tree_role, upload_folde
 person_bp = Blueprint('person', __name__)
 
 
-def save_photos(person):
+def save_photos(person, pending_paths=None):
     for file in request.files.getlist('photos'):
         if not file or '.' not in file.filename:
             continue
@@ -31,7 +33,10 @@ def save_photos(person):
         folder = upload_folder()
         folder.mkdir(parents=True, exist_ok=True)
         filename = f'{uuid4().hex}.{extension}'
-        file.save(folder / filename)
+        path = folder / filename
+        if pending_paths is not None:
+            pending_paths.append(path)
+        file.save(path)
         person.photos.append(Photo(filename=filename))
         if not person.photo:
             person.photo = filename
@@ -192,17 +197,58 @@ def edit_person(person_id):
     if not tree:
         abort(403)
 
-    person = get_active_persons(tree_id=tree.id).filter_by(id=person_id).first()
-    if not person:
-        abort(404)
+    if request.method == 'GET':
+        person = get_active_persons(tree_id=tree.id).filter_by(id=person_id).first_or_404()
+        return render_template('add_person.html', tree=tree, person=person, edit=True, edit_token=edit_guard.token(person))
+
+    if request.form.getlist('tree_context') != [str(tree.id)]:
+        abort(409, 'Дерево изменилось. Откройте нужное дерево заново.')
+    try:
+        person = edit_guard.lock_person(tree, person_id)
+        role = edit_guard.live_role(tree, person)
+    except OperationalError as error:
+        db.session.rollback()
+        if edit_guard.lock_conflict(error):
+            abort(409, 'Карточка сейчас занята другой правкой. Изменения не сохранены. Повторите после обновления.')
+        raise
+    request.environ.pop('family.card_privacy', None)
+    if not edit_guard.valid_token(person, role):
+        rows = edit_guard.conflict_values(person)
+        response = render_template('edit_conflict.html', tree=tree, person=person, differences=rows)
+        db.session.rollback()
+        return response, 409
+
+    pending_paths = []
+
+    def discard_pending_photos():
+        for path in pending_paths:
+            try:
+                # A disconnected COMMIT may be ambiguous. Never remove a file
+                # if a persisted row references it, or if DB status is unknown.
+                if Photo.query.filter_by(filename=path.name).with_entities(Photo.id).first() is None:
+                    path.unlink(missing_ok=True)
+            except SQLAlchemyError:
+                db.session.rollback()
+                current_app.logger.warning('Не удалось проверить сохранение вложения карточки.')
+            except OSError:
+                current_app.logger.warning('Не удалось удалить несохранённое вложение карточки.')
+
+    def edit_form():
+        db.session.rollback()
+        request.environ.pop('family.card_privacy', None)
+        return render_template('add_person.html', tree=tree, person=person, edit=True, edit_token=edit_guard.token(person))
 
     if request.method == 'POST':
         surname = request.form.get('surname', '').strip()
         name = request.form.get('name', '').strip()
         if not surname or not name:
             flash('Фамилия и Имя обязательны', 'danger')
-            return render_template('add_person.html', tree=tree, person=person, edit=True)
+            return edit_form()
 
+        gender = request.form.get('gender', person.gender)
+        if gender not in ('M', 'F'):
+            flash('Некорректный пол', 'danger')
+            return edit_form()
         before = person.full_name
         original = revisions.snapshot(person)
         previous_birth_data = (person.full_name, person.gender, person.maiden_name,
@@ -210,15 +256,11 @@ def edit_person(person_id):
         person.surname = surname
         person.name = name
         person.patronymic = request.form.get('patronymic', '').strip() or None
-        gender = request.form.get('gender', person.gender)
-        if gender not in ('M', 'F'):
-            flash('Некорректный пол', 'danger')
-            return render_template('add_person.html', tree=tree, person=person, edit=True)
         if gender != person.gender and (person.children_father or person.children_mother
                                         or person.marriages_as_husband or person.marriages_as_wife):
             db.session.rollback()
             flash('Сначала проверьте связи с детьми и супругами. Изменение пола нарушит эти связи.', 'warning')
-            return render_template('add_person.html', tree=tree, person=person, edit=True)
+            return edit_form()
         person.gender = gender
         person.maiden_name = request.form.get('maiden_name', '').strip() or None
 
@@ -235,19 +277,28 @@ def edit_person(person_id):
             if previous_birth_data != (person.full_name, person.gender, person.maiden_name,
                                        person.date_input('birth'), person.birth_city):
                 cancel_pending([person.id])
-            save_photos(person)
+            save_photos(person, pending_paths)
             revisions.record(person, current_user.id, original, before)
             db.session.commit()
             flash('Данные обновлены', 'success')
-        except Exception:
+        except OperationalError as error:
             db.session.rollback()
-            current_app.logger.exception('Ошибка сохранения персоны')
+            discard_pending_photos()
+            if edit_guard.lock_conflict(error):
+                abort(409, 'Карточка сейчас занята другой правкой. Изменения не сохранены. Повторите после обновления.')
+            current_app.logger.warning('Ошибка сохранения карточки (%s).', type(error).__name__)
             flash('Не удалось сохранить изменения.', 'danger')
-            return render_template('add_person.html', tree=tree, person=person, edit=True)
+            return edit_form()
+        except Exception as error:
+            db.session.rollback()
+            discard_pending_photos()
+            current_app.logger.warning('Ошибка сохранения карточки (%s).', type(error).__name__)
+            flash('Не удалось сохранить изменения.', 'danger')
+            return edit_form()
 
         return redirect(url_for('person.person_detail', person_id=person.id))
 
-    return render_template('add_person.html', tree=tree, person=person, edit=True)
+    return edit_form()
 
 
 @person_bp.route('/person/<int:person_id>/delete', methods=['POST'])

@@ -297,6 +297,7 @@
                 </a>
                 {% if may_edit(person) %}
                 <form method="post" action="{{ url_for('person.delete_photo', person_id=person.id, photo_id=photo.id) }}" onsubmit="return confirm('Удалить фото?')">
+                    <input type="hidden" name="tree_context" value="{{ tree.id }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-sm btn-outline-danger mt-2">Удалить</button>
                 </form>

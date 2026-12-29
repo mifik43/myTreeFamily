@@ -1285,7 +1285,7 @@ class SiteTest(unittest.TestCase):
             self.assertEqual(payload['photo_tags'][0]['x'], 25)
             self.assertEqual(payload['photo_info'][0]['caption'], 'В лесу')
             self.assertEqual(set(payload['stories'][0]['person_ids']), {1, 3})
-        self.a.post('/person/1/photo/1/delete')
+        self.assertEqual(self.a.post('/person/1/photo/1/delete', data=dict(tree_context=1)).status_code, 302)
         with self.app.app_context():
             self.assertFalse(PhotoTag.query.count())
 

@@ -50,14 +50,16 @@
         <label>Фотографии</label>
         <input type="file" name="photos" class="form-control" multiple accept="image/png,image/jpeg,image/gif">
         {% if edit and person.photos %}
-            <div class="row mt-2">
+            <p class="form-text">Удаление снимка выполняется сразу, остальные изменения сохраняются кнопкой «Сохранить».</p>
+            <div class="row mt-2" id="edit-photos">
                 {% for photo in person.photos %}
-                    <div class="col-auto text-center">
-                        <img src="{{ url_for('person.show_photo', person_id=person.id, photo_id=photo.id) }}" style="max-height: 80px;" class="img-thumbnail">
-                        <button type="button" class="btn btn-sm btn-outline-danger mt-1" onclick="deletePhoto({{ person.id }}, {{ photo.id }})">✕</button>
+                    <div class="col-auto text-center" data-edit-photo>
+                        <img src="{{ url_for('gallery.preview', photo_id=photo.id, size='avatar') }}" width="80" height="80" loading="lazy" class="img-thumbnail object-fit-cover" alt="Снимок {{ loop.index }}">
+                        <button type="button" class="btn btn-sm btn-outline-danger mt-1 remove-edit-photo" data-url="{{ url_for('person.delete_photo', person_id=person.id, photo_id=photo.id) }}" aria-label="Удалить снимок {{ loop.index }}">Удалить</button>
                     </div>
                 {% endfor %}
             </div>
+            <p id="photo-delete-status" class="form-text" role="status" aria-live="polite"></p>
         {% endif %}
     </div>
 
@@ -138,19 +140,40 @@
     }
 }
 
-async function deletePhoto(personId, photoId) {
-    if (!confirm('Удалить фото?')) return;
-    let response = await fetch(`/person/${personId}/photo/${photoId}/delete`, {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': csrfToken
+const photoList = document.getElementById('edit-photos');
+if (photoList) {
+    const status = document.getElementById('photo-delete-status');
+    const form = photoList.closest('form');
+    const buttons = Array.from(photoList.querySelectorAll('.remove-edit-photo'));
+    const save = form.querySelector('button[type="submit"]');
+    let busy = false;
+    form.addEventListener('submit', event => { if (busy) event.preventDefault(); });
+    for (const button of buttons) button.addEventListener('click', async () => {
+        if (busy || !confirm('Удалить этот снимок? Действие выполняется сразу.')) return;
+        busy = true;
+        buttons.forEach(item => item.disabled = true);
+        save.disabled = true;
+        status.textContent = 'Удаляем снимок…';
+        let removed = false;
+        try {
+            const response = await fetch(button.dataset.url, {
+                method: 'POST', redirect: 'error',
+                headers: {'X-CSRFToken': csrfToken, 'Accept': 'application/json'},
+                body: new URLSearchParams({tree_context: form.elements.tree_context.value})
+            });
+            if (response.status !== 204) throw new Error('not confirmed');
+            button.closest('[data-edit-photo]').remove();
+            removed = true;
+            status.textContent = 'Снимок удалён. Черновик остался в форме, для записи нажмите «Сохранить».';
+        } catch {
+            status.textContent = 'Удаление не подтверждено. Черновик остался в форме; проверьте снимок в карточке перед повтором.';
+        } finally {
+            busy = false;
+            save.disabled = false;
+            buttons.forEach(item => item.disabled = false);
+            if (removed) (buttons.find(item => item.isConnected) || form.elements.photos).focus();
         }
     });
-    if (response.ok) {
-        location.reload();
-    } else {
-        alert('Ошибка при удалении фото');
-    }
 }
 </script>
 {% endblock %}

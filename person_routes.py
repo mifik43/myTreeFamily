@@ -401,31 +401,46 @@ def delete_photo(person_id, photo_id):
     if not tree:
         abort(403)
 
-    person = get_active_persons(tree_id=tree.id).filter_by(id=person_id).first()
-    if not person:
-        abort(404)
+    if request.form.getlist('tree_context') != [str(tree.id)]:
+        abort(409, 'Дерево изменилось. Откройте нужное дерево заново.')
 
-    photo = db.session.get(Photo, photo_id)
-    if not photo or photo.person_id != person.id:
-        abort(404)
+    try:
+        person = edit_guard.lock_person(tree, person_id)
+        edit_guard.live_role(tree, person)
+        photo = Photo.query.filter_by(id=photo_id, person_id=person.id).first_or_404()
+        filename = photo.filename
+        if person.photo == filename:
+            next_photo = Photo.query.filter(Photo.person_id == person.id, Photo.id != photo.id).order_by(Photo.id).first()
+            person.photo = next_photo.filename if next_photo else None
+        log_event(tree.id, 'files', 'Удалена фотография', person=person)
+        db.session.delete(photo)
+        # Never destroy the file before this transaction is durably committed.
+        db.session.commit()
+    except SQLAlchemyError as error:
+        db.session.rollback()
+        current_app.logger.warning('Не удалось подтвердить удаление фотографии (%s).', type(error).__name__)
+        if isinstance(error, OperationalError) and edit_guard.lock_conflict(error):
+            abort(409, 'Карточка занята. Повторите после обновления.')
+        abort(503, 'Не удалось подтвердить удаление фотографии. Проверьте карточку перед повтором.')
 
-    filepath = upload_folder() / Path(photo.filename).name
-    if not filepath.exists():
-        filepath = Path(current_app.static_folder) / 'uploads' / Path(photo.filename).name
-    if not Photo.query.filter(Photo.filename == photo.filename, Photo.id != photo.id).first():
-        filepath.unlink(missing_ok=True)
+    # Cleanup is best effort after commit. A shared file (including legacy
+    # portrait references) is retained, and an ambiguous commit never unlinks it.
+    if filename and Path(filename).name == filename:
+        try:
+            if (not Photo.query.filter_by(filename=filename).with_entities(Photo.id).first()
+                    and not Person.query.filter_by(photo=filename).with_entities(Person.id).first()):
+                filepath = upload_folder() / filename
+                if not filepath.exists():
+                    filepath = Path(current_app.static_folder) / 'uploads' / filename
+                filepath.unlink(missing_ok=True)
+        except (SQLAlchemyError, OSError) as error:
+            db.session.rollback()
+            current_app.logger.warning('Файл удалённой фотографии сохранён для безопасной проверки (%s).', type(error).__name__)
 
-    if person.photo == photo.filename:
-        next_photo = Photo.query.filter(
-            Photo.person_id == person.id, Photo.id != photo.id
-        ).first()
-        person.photo = next_photo.filename if next_photo else None
-
-    log_event(tree.id, 'files', 'Удалена фотография', person=person)
-    db.session.delete(photo)
-    db.session.commit()
+    if request.headers.get('Accept') == 'application/json':
+        return '', 204
     flash('Фото удалено', 'success')
-    return redirect(url_for('person.person_detail', person_id=person.id, _anchor='materials'))
+    return redirect(url_for('person.person_detail', person_id=person_id, _anchor='materials'))
 
 
 @person_bp.route('/person/merge', methods=['POST'])

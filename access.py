@@ -46,7 +46,7 @@ def check_access():
         'main', 'relationships', 'person', 'confirm', 'gallery', 'heritage', 'journeys', 'memories', 'hub', 'library', 'search'
     ):
         return
-    if request.endpoint in ('main.index', 'main.switch_tree', 'main.personal_tree'):
+    if request.endpoint in ('main.index', 'main.switch_tree', 'main.personal_tree', 'main.new_tree'):
         return
     previous = session.get('active_tree_id')
     tree = get_active_tree()

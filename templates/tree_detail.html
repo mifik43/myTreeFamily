@@ -18,6 +18,7 @@
             <button class="btn btn-sm btn-outline-secondary">Переключить</button>
         </form>
         {% endif %}
+        {% if current_user.is_confirmed %}<a class="btn btn-sm btn-outline-secondary mt-2" href="{{ url_for('main.new_tree') }}">＋ Создать отдельное дерево</a>{% endif %}
     </div>
     <div class="d-flex gap-2 flex-wrap">
         {% if may_add %}
@@ -38,6 +39,12 @@
     </div>
 </div>
 
+{% if owner and total == 0 %}
+<section class="alert alert-info d-flex flex-wrap gap-2 align-items-center" aria-label="Заполнение дерева">
+    <span>В этом дереве пока нет персон. Можно импортировать отдельный GEDCOM.</span>
+    <a class="btn btn-primary" href="{{ url_for('main.import_gedcom', tree_context=tree.id) }}">Импортировать GEDCOM в это дерево</a>
+</section>
+{% endif %}
 {% if full_access %}
 <div class="modal fade" id="exchange" tabindex="-1" aria-labelledby="exchange-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">

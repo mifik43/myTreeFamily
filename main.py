@@ -18,6 +18,7 @@ from models import db, GraphPosition, Person, Marriage, MergeRequest, Tree, Tree
 from access import generate_invite
 from occasions import local_day
 from helpers import available_permissions, get_active_tree, get_active_persons, ensure_personal_tree, tree_role
+from personal_trees import TreeCreationError, create_additional_tree, MAX_OWNED_TREES
 from utils import apply_filters
 from tree_directory import (DirectoryFilter, FILTER_KEYS, PAGE_SIZE, directory_base, directory_display,
                             directory_page, directory_surnames, masculine_surname)
@@ -66,6 +67,41 @@ def personal_tree():
     db.session.commit()
     session['active_tree_id'] = tree.id
     return redirect(url_for('main.tree_detail'))
+
+
+@main_bp.route('/tree/new', methods=['GET', 'POST'])
+@login_required
+def new_tree():
+    # Deliberately independent of the active tree (which may be shared or
+    # absent). Never accept the prospective owner's identity from the form.
+    if not current_user.is_confirmed:
+        abort(403)
+    if request.method in ('GET', 'HEAD'):
+        return render_template('new_tree.html', name='', limit=MAX_OWNED_TREES)
+    names = request.form.getlist('name')
+    if len(names) != 1 or request.form.getlist('confirmed') != ['yes']:
+        return render_template('new_tree.html', name='', limit=MAX_OWNED_TREES,
+                               error='Введите название и подтвердите создание отдельного дерева.'), 400
+    name = names[0]
+    try:
+        tree_id = create_additional_tree(current_user.id, session.get('_user_id'), name)
+        db.session.commit()
+    except TreeCreationError as exc:
+        db.session.rollback()
+        if exc.status == 403:
+            abort(403)
+        if exc.status == 429:
+            return render_template('new_tree.html', name=name[:200], limit=MAX_OWNED_TREES,
+                                   error=str(exc)), 429, {'Retry-After': '60'}
+        return render_template('new_tree.html', name=name[:200] if exc.status == 409 else '',
+                               limit=MAX_OWNED_TREES, error=str(exc)), exc.status
+    except (IntegrityError, DataError):
+        db.session.rollback()
+        return render_template('new_tree.html', name=name[:200], limit=MAX_OWNED_TREES,
+                               error='Создание не завершено. Исходные деревья не изменились. Повторите позже.'), 409
+    session['active_tree_id'] = tree_id
+    flash('Новое личное дерево создано. Здесь пока нет персон; можно импортировать GEDCOM.', 'success')
+    return redirect(url_for('main.tree_detail', tree_context=tree_id))
 
 
 @main_bp.route('/tree')

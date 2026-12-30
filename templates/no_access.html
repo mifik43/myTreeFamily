@@ -7,6 +7,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-primary">Открыть или создать личное дерево</button>
     </form>
+    {% if current_user.is_confirmed %}<a class="btn btn-outline-primary align-self-start mb-2" href="{{ url_for('main.new_tree') }}">Создать пустое отдельное дерево</a>{% endif %}
     <a class="btn btn-outline-secondary align-self-start" href="{{ url_for('auth.logout') }}">Выйти из аккаунта</a>
 </div>
 {% endblock %}

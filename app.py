@@ -19,6 +19,8 @@ class FamilyRequest(Request):
             from gedcom import MAX_GEDCOM_BYTES
             limit = MAX_GEDCOM_BYTES + 64 * 1024
             return min(default or limit, limit)
+        if self.endpoint == 'main.new_tree':
+            return min(default or 16384, 16384)
         if self.endpoint in ('forms.answer', 'forms.suggest'):
             return min(default or 131072, 131072)
         if self.endpoint not in ('documents.edit', 'gallery.upload', 'memories.index'):

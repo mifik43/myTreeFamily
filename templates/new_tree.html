@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="{{ url_for('main.tree_detail') if active_tree else url_for('main.index') }}">← Назад к деревьям</a>
+<section class="card card-body mt-3">
+    <h1 class="h3">Создать отдельное личное дерево</h1>
+    <p>Новое дерево будет пустым и принадлежать вашей учётной записи.
+        Ваши прежние семейные записи, доступы и приглашения сохранятся без изменений.
+        Участники прежних деревьев не получат доступ к новому автоматически.</p>
+    <p class="text-secondary">Для отдельного GEDCOM сначала создайте это дерево, затем импортируйте файл в него.
+        Переключаться между деревьями можно через список доступных деревьев.</p>
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('main.new_tree') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label" for="new-tree-name">Название нового дерева</label>
+        <input class="form-control mb-3" id="new-tree-name" name="name" maxlength="200" value="{{ name }}" required placeholder="Например, отдельная ветвь семьи">
+        <div class="form-check mb-3">
+            <input class="form-check-input" id="new-tree-confirm" name="confirmed" type="checkbox" value="yes" required>
+            <label class="form-check-label" for="new-tree-confirm">Подтверждаю создание нового пустого дерева с указанным названием.</label>
+        </div>
+        <p class="small text-secondary">До {{ limit }} собственных деревьев. Новому дереву нужно отдельное название.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">Создать дерево</button>
+            <a class="btn btn-secondary" href="{{ url_for('main.tree_detail') if active_tree else url_for('main.index') }}">Отмена</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

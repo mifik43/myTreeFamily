@@ -80,6 +80,7 @@ jobs:
           python tests/browser_document_draft.py
           python tests/browser_calendar_event_boundaries.py
           python tests/browser_calendar_card_layout.py
+          python tests/browser_statistics_layout.py
           python tests/browser_search_result_access.py
           python tests/browser_marriage_edit_guard.py
           python tests/browser_memory_upload.py

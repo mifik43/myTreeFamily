@@ -380,6 +380,34 @@ h2, h3 { font-size: 1.5rem; }
 .chronicle-body { min-width: 0; flex-basis: 18rem; }
 .stat-track { background: #ebf1ed; border-radius: 1rem; height: .55rem; }
 .stat-track div { height: 100%; background: #28735e; border-radius: inherit; }
+/* Statistics tiles follow the available text width, not a fixed pair of
+   columns at every text size. Counts remain beside their labels. */
+.family-stat-metrics {
+    container: family-stat-metrics / inline-size;
+}
+.family-stat-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@container family-stat-metrics (min-width: 18rem) {
+    .family-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container family-stat-metrics (min-width: 37rem) {
+    .family-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.family-stat-metric, .family-stat-charts .card, .family-stat-lifespan {
+    min-width: 0; padding: clamp(12px, 4vw, 16px);
+}
+.family-stat-metric strong { margin-top: auto; }
+.family-stat-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: start; gap: clamp(8px, 2vw, 16px);
+}
+.family-stat-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.family-stat-row > strong { white-space: nowrap; }
+.family-stat-charts .card, .family-stat-lifespan { container: family-stat-card / inline-size; }
+@container family-stat-card (max-width: 10rem) {
+    .family-stat-row { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+    .family-stat-row > strong { justify-self: end; }
+}
+
 
 [data-bs-theme="dark"] {
     --bs-body-bg: #192b29;

@@ -341,6 +341,23 @@ h2, h3 { font-size: 1.5rem; }
 }
 
 .event-date { color: var(--pine); background: #e4efe8; font-weight: 600; padding: .8rem; border-radius: .6rem; }
+/* Keep the date next to the event heading, but give names the full card
+   width on a phone. Desktop keeps the familiar side-by-side presentation. */
+.calendar-event-row {
+    display: grid; grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas: "date kind" "date people"; column-gap: 1rem;
+}
+.calendar-event-row .event-date { grid-area: date; align-self: center; white-space: nowrap; }
+.calendar-event-kind { grid-area: kind; }
+.calendar-event-people { grid-area: people; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 575px) {
+    .calendar-event-row {
+        grid-template-areas: "date kind" "people people";
+        align-items: center; gap: .5rem .75rem;
+    }
+    .calendar-event-row .event-date { padding: .4rem .65rem; }
+}
+
 .kinship { list-style: none; padding: 0 0 0 .5rem; }
 .kinship li { position: relative; border-left: 2px solid #bbd5ca; padding: 0 0 1.1rem 1.3rem; }
 .kinship li::before { content: ''; position: absolute; width: .8rem; height: .8rem; top: .3rem; left: -.46rem; background: #186353; border-radius: 50%; }

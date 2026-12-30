@@ -1,4 +1,4 @@
-"""Администрирование учётных записей без доступа к содержимому деревьев."""
+"""Администрирование учётных записей и отдельный контроль деревьев."""
 from datetime import timedelta
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
@@ -8,6 +8,7 @@ from accounts import account_for, invalidate, send_reset
 from backups import folders
 from activity import log_event
 from helpers import ROLE_NAMES
+from admin_tree_inspection import tree_catalog, tree_preview
 from mailing import confirmation
 from merges import cancel_pending
 from models import (FamilySubmission, Account, AdminLog, AuditLog, Invite, Person, Tree, TreePermission,
@@ -20,9 +21,30 @@ def is_admin():
     return current_user.is_authenticated and current_user.id in current_app.config['SITE_ADMIN_IDS']
 
 
+def can_inspect_trees():
+    # Registration or an email string alone is not a grant. A trusted operator
+    # must configure the existing numeric administrator id AND the verified
+    # current address. A legacy registration confirmation is not enough.
+    email = current_app.config['SITE_TREE_INSPECTOR_EMAIL']
+    return bool(is_admin() and current_user.is_active and current_user.is_confirmed
+                and email and current_user.email == email
+                and current_user.account
+                and current_user.account.verified_email == email)
+
+
 @admin_bp.app_context_processor
 def admin_context():
-    return dict(can_administer=is_admin())
+    return dict(can_administer=is_admin(), can_inspect_trees=can_inspect_trees())
+
+
+@admin_bp.after_request
+def protect_inspection_response(response):
+    if request.endpoint in ('admin.inspect_trees', 'admin.inspect_tree'):
+        response.headers['Cache-Control'] = 'private, no-store'
+        # Same-origin HTTPS CSRF form submissions still require a Referer.
+        response.headers['Referrer-Policy'] = 'same-origin'
+        response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
 
 
 @admin_bp.before_request
@@ -58,6 +80,42 @@ def dashboard():
     logs = AdminLog.query.order_by(AdminLog.id.desc()).limit(30).all()
     return render_template('admin.html', users=results, search=search, stats=stats,
                            logs=logs, actions=actions)
+
+
+def inspection_filter():
+    # A name may be personal data: do not place search terms in URLs/logs.
+    # POST only selects a view; it never changes the active tree or its roles.
+    submitted = request.form if request.method == 'POST' else request.args
+    page = max(1, min(submitted.get('page', 1, type=int), 1_000_000))
+    search = request.form.get('q', '').strip()[:300] if request.method == 'POST' else ''
+    return page, search
+
+
+@admin_bp.route('/trees', methods=['GET', 'POST'])
+def inspect_trees():
+    if not can_inspect_trees():
+        abort(403)
+    page, search = inspection_filter()
+    rows, page, pages, total = tree_catalog(page, search)
+    if request.method != 'HEAD':
+        record('Просмотр каталога деревьев')
+    return render_template('admin_trees.html', rows=rows, page=page, pages=pages,
+                           total=total, search=search, filter_url=url_for('admin.inspect_trees'))
+
+
+@admin_bp.route('/trees/<int:tree_id>', methods=['GET', 'POST'])
+def inspect_tree(tree_id):
+    if not can_inspect_trees():
+        abort(403)
+    # This id is independent of the normal active-tree session context.
+    tree = db.get_or_404(Tree, tree_id)
+    page, search = inspection_filter()
+    rows, page, pages, total = tree_preview(tree.id, page, search)
+    # No names, search terms or family contents in the administrative log.
+    if request.method != 'HEAD':
+        record(f'Просмотр дерева №{tree_id}')
+    return render_template('admin_tree_preview.html', tree=tree, rows=rows, page=page, pages=pages,
+                           total=total, search=search, filter_url=url_for('admin.inspect_tree', tree_id=tree_id))
 
 
 @admin_bp.get('/users/<int:uid>')

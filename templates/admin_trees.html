@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_admin_inspection_controls.html" import filters, pagination with context %}
+{% block content %}
+<a href="{{ url_for('admin.dashboard') }}">← Управление сайтом</a>
+<h1 class="mt-3">Все деревья</h1>
+<p class="text-secondary">Административный просмотр. Доступны названия, количество персон и родственные связи. Данные и права участников не меняются.</p>
+{{ filters(filter_url, search, 'Название дерева', 'Поиск по названию дерева') }}
+<section class="row g-3" aria-label="Каталог деревьев">
+    {% for row in rows %}
+    <article class="col-12 col-md-6 col-xl-4">
+        <div class="card card-body h-100 text-break">
+            <h2 class="h5">{{ row.name }}</h2>
+            <p class="text-secondary small mb-3">Дерево №{{ row.id }} · Персон: {{ row.people }}</p>
+            <div class="mt-auto">
+                <a class="btn btn-outline-primary" href="{{ url_for('admin.inspect_tree', tree_id=row.id) }}">Посмотреть связи</a>
+            </div>
+        </div>
+    </article>
+    {% else %}<p class="col-12 mb-0">Деревья не найдены.</p>{% endfor %}
+</section>
+{{ pagination(filter_url, search, page, pages, total) }}
+{% endblock %}

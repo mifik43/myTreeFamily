@@ -1,0 +1,29 @@
+{% macro filters(filter_url, search, placeholder, label) %}
+<form action="{{ filter_url }}" method="post" class="d-flex flex-wrap gap-2 my-3" role="search">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="visually-hidden" for="inspection-search">{{ label }}</label>
+    <input id="inspection-search" class="form-control flex-grow-1 w-auto mw-100" type="search" name="q" value="{{ search }}" maxlength="300" placeholder="{{ placeholder }}">
+    <button class="btn btn-primary" type="submit">Найти</button>
+    {% if search %}<a class="btn btn-outline-secondary" href="{{ filter_url }}">Сбросить</a>{% endif %}
+</form>
+{% endmacro %}
+{% macro pagination(filter_url, search, page, pages, total) %}
+<div class="border-top mt-3 pt-3">
+    <p class="small text-secondary mb-2">Страница {{ page }} из {{ pages }} · Найдено: {{ total }}</p>
+    {% if pages > 1 %}
+    <form method="post" action="{{ filter_url }}" class="d-flex flex-wrap gap-2 align-items-center" aria-label="Страницы">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="q" value="{{ search }}">
+        <button type="submit" class="btn btn-outline-secondary" name="page" value="{{ page - 1 }}" {% if page == 1 %}disabled{% endif %}>← Назад</button>
+        <button type="submit" class="btn btn-outline-secondary" name="page" value="{{ page + 1 }}" {% if page == pages %}disabled{% endif %}>Далее →</button>
+    </form>
+    <form method="post" action="{{ filter_url }}" class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="q" value="{{ search }}">
+        <label for="inspection-page" class="small">Номер страницы</label>
+        <input id="inspection-page" type="number" class="form-control w-auto mw-100" min="1" max="{{ pages }}" name="page" value="{{ page }}" required>
+        <button type="submit" class="btn btn-outline-secondary">Перейти</button>
+    </form>
+    {% endif %}
+</div>
+{% endmacro %}

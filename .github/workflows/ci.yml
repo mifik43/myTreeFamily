@@ -82,3 +82,4 @@ jobs:
           python tests/browser_memory_upload.py
           python tests/browser_questionnaire_https.py
           python tests/browser_tree_exchange_context.py
+          python tests/browser_admin_tree_inspection.py

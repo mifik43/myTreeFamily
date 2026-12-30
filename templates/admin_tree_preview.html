@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_admin_inspection_controls.html" import filters, pagination with context %}
+{% macro name(person) %}
+<strong class="text-break">{{ person.name }}</strong>
+{% if person.maiden_name %}<small class="d-block text-secondary text-break">Девичья фамилия: {{ person.maiden_name }}</small>{% endif %}
+{% if person.birth_year or person.death_year %}<small class="d-block text-secondary">{{ person.birth_year or '?' }} — {{ person.death_year or '?' }}</small>{% endif %}
+{% endmacro %}
+{% block content %}
+<a href="{{ url_for('admin.inspect_trees') }}">← Все деревья</a>
+<h1 class="mt-3 text-break">{{ tree.name }}</h1>
+<div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+    <span class="badge text-bg-secondary">Только просмотр</span>
+    <span class="text-secondary small">Дерево №{{ tree.id }}</span>
+</div>
+<p class="text-secondary">Схема для визуальной сверки: родители над персоной, остальные связи под ней. Указаны только ФИО, девичья фамилия и годы жизни. Совпадение имени не подтверждает родство. Слияние, редактирование и экспорт здесь недоступны.</p>
+{{ filters(filter_url, search, 'ФИО или девичья фамилия', 'Поиск персон в дереве') }}
+<section class="row g-3" aria-label="Родственные связи">
+{% for row in rows %}
+    <article class="col-12 col-lg-6" aria-label="{{ row.person.name }}">
+        <div class="card card-body h-100 text-break">
+            <div class="row g-2">
+                {% for relation, relative in [('Отец', row.father), ('Мать', row.mother)] %}
+                <div class="col-6">
+                    <div class="border rounded p-2 h-100 small">
+                        <span class="d-block text-secondary">{{ relation }}</span>
+                        {% if relative %}{{ name(relative) }}{% else %}<span>Не указан(а)</span>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div aria-hidden="true" class="text-center text-secondary pt-1 fs-5">↓</div>
+            <div class="border border-primary rounded p-2 text-center">
+                <span class="small d-block text-secondary">Персона</span>
+                {{ name(row.person) }}
+            </div>
+            {% for kind, title in [('spouses', 'Супруги'), ('children', 'Дети'), ('siblings', 'Указанные брат/сестра')] %}
+                {% set group = row.relatives.get(kind) %}
+                {% if group %}
+                <div class="mt-3">
+                    <h2 class="h6 text-secondary">{{ title }}</h2>
+                    <ul class="list-unstyled mb-0">
+                    {% for relative in group['items'] %}<li class="border-start ps-2 my-1">{{ name(relative) }}</li>{% endfor %}
+                    {% if group.remaining %}<li class="small text-secondary">Ещё: {{ group.remaining }} · воспользуйтесь поиском</li>{% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </article>
+{% else %}<p class="col-12 mb-0">Персоны не найдены.</p>{% endfor %}
+</section>
+{{ pagination(filter_url, search, page, pages, total) }}
+{% endblock %}

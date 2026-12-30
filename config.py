@@ -58,6 +58,8 @@ class Config:
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER') or MAIL_USERNAME or 'noreply@localhost'
     MAIL_SUPPRESS_SEND = os.environ.get('MAIL_SUPPRESS_SEND', 'true').lower() not in ('false', '0')
     SITE_ADMIN_IDS = {int(v.strip()) for v in os.environ.get('SITE_ADMIN_IDS', '').split(',') if v.strip()}
+    # The inspection permission is independent of ordinary site administration.
+    SITE_TREE_INSPECTOR_EMAIL = os.environ.get('SITE_TREE_INSPECTOR_EMAIL', '').strip()
     FAMILY_TIMEZONE = os.environ.get('FAMILY_TIMEZONE', 'Europe/Moscow')
     DOCUMENT_LIMIT = 20 * 1024 * 1024
     AUDIO_LIMIT = 50 * 1024 * 1024

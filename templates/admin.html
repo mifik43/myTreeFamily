@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Управление сайтом</h1>
+{% if can_inspect_trees %}
+<section class="card card-body mt-3">
+    <h2 class="h5">Контроль всех деревьев</h2>
+    <p class="mb-2">Каталог и просмотр родственных связей без изменения прав участников.</p>
+    <div><a class="btn btn-primary" href="{{ url_for('admin.inspect_trees') }}">Открыть все деревья</a></div>
+</section>
+{% endif %}
 <div class="row g-2 my-3">
     {% for label, value in stats.items() %}
     <div class="col-6 col-md-3 col-xl"><div class="card card-body h-100">

@@ -67,6 +67,7 @@ jobs:
       - name: Real browser family hierarchy regression
         run: |
           python tests/browser_family_tree.py
+          python tests/browser_deep_list_layout.py
           python tests/browser_family_graph.py
           python tests/browser_gedcom_preview.py
           python tests/browser_tree_directory.py

@@ -290,8 +290,26 @@ h2, h3 { font-size: 1.5rem; }
 .people tr:last-child td { border-bottom: 0; }
 #selection:not([hidden]) { display: flex; }
 .form-check:has(#is_dead:not(:checked)) + #deathFields { display: none; }
-.branch { border-left: 1px solid var(--bs-border-color); padding: .25rem 0 .25rem .75rem; }
-.branch a { display: inline-block; padding: .25rem; text-decoration: none; }
+/* Nested family lists retain their structure without accumulating an
+   unbounded margin for every generation. The explicit generation label
+   remains visible after the visual indentation reaches its limit. */
+.family-list { min-width: 0; }
+.family-list-root, .family-list-children { list-style: none; padding: 0; margin: 0; min-width: 0; }
+.family-list-root > .branch + .branch { border-top: 1px solid var(--bs-border-color); margin-top: .75rem; padding-top: .75rem; }
+.family-list-entry {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .65rem;
+    margin-inline-start: min(calc(var(--branch-depth) * .9rem), 8rem);
+    border-inline-start: 2px solid var(--bs-border-color);
+    padding: .3rem .6rem; min-width: 0;
+}
+.family-list-depth { color: var(--bs-secondary-color); font-size: .75rem; flex: 0 0 auto; }
+.family-list-entry a { display: block; flex: 1 1 11rem; max-width: 100%; min-width: 0; padding: .25rem 0; text-decoration: none; overflow-wrap: anywhere; }
+.family-list-entry a:hover { text-decoration: underline; }
+.family-list-entry a:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 3px; border-radius: .2rem; }
+.family-list-entry .dates { display: block; font-size: .85rem; }
+@media (max-width: 768px) {
+    .family-list-entry { margin-inline-start: min(calc(var(--branch-depth) * .5rem), 2rem); padding: .3rem .45rem; }
+}
 .tree-container { align-items: safe center; gap: 2rem; }
 .tree-card { background: white; padding: .85rem 1.25rem; border-color: #9ab7a9; }
 .tree-card .dates { display: block; }

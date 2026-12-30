@@ -204,28 +204,33 @@
 {% elif view == 'tree_view' %}
     {% include "_hierarchy.html" %}
 {% elif view == 'list' %}
-    {% set cards = false %}
     {% macro branch(person, path) %}
-        <div class="{{ 'tree-level' if cards else 'branch' }}">
-            <a class="{{ 'tree-card' if cards else '' }}" href="{{ url_for('person.person_detail', person_id=person.id) }}">
-                <strong>{{ person.full_name }}</strong>
-                <span class="dates text-secondary">{{ person.birth_display }}{% if person.death_year or person.death_notes %} – {{ person.death_display }}{% endif %}</span>
-            </a>
+        <li class="branch" data-generation="{{ path|length + 1 }}">
+            <div class="family-list-entry" style="--branch-depth:{{ path|length }}">
+                <span class="family-list-depth">Поколение {{ path|length + 1 }}</span>
+                <a href="{{ url_for('person.person_detail', person_id=person.id) }}">
+                    <strong>{{ person.full_name }}</strong>
+                    <span class="dates text-secondary">{{ person.birth_display }}{% if person.death_year or person.death_notes %} – {{ person.death_display }}{% endif %}</span>
+                </a>
+            </div>
             {% if children[person.id] and person.id not in path %}
-                <div class="{{ 'tree-children' if cards else 'ms-3' }}">
+                <ul class="family-list-children" role="list">
                     {% for child in children[person.id] %}
-                        <div class="{{ 'tree-child-wrapper' if cards else '' }}">{{ branch(child, path + [person.id]) }}</div>
+                        {{ branch(child, path + [person.id]) }}
                     {% endfor %}
-                </div>
+                </ul>
             {% endif %}
-        </div>
+        </li>
     {% endmacro %}
-    <div class="{{ 'tree-container' if cards else 'card card-body' }}">
-        {% for root in root_persons %}
-            {{ branch(root, []) }}
+    <div class="card card-body family-list">
+        {% if root_persons %}
+        <p class="small text-secondary mb-2">Поколения отсчитываются от начала каждой отображаемой ветви. В длинных ветвях отступ ограничен, чтобы имена оставались читаемыми.</p>
+        <ul class="family-list-root" role="list" aria-label="Семейные ветви по поколениям">
+            {% for root in root_persons %}{{ branch(root, []) }}{% endfor %}
+        </ul>
         {% else %}
             <p>Не удалось найти начало ветви. Проверьте связи родителей в таблице.</p>
-        {% endfor %}
+        {% endif %}
     </div>
 {% elif view == 'tree' %}
     {% include "_graph.html" %}

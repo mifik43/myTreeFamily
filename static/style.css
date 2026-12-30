@@ -480,9 +480,25 @@ article:target { outline: 2px solid var(--bs-link-color); scroll-margin-top: 1re
 .family-links { display: contents; }
 .nav-search { margin-left: auto; }
 .family-links + .ms-auto { margin-left: 0 !important; }
+/* Keep the ordinary header controls reachable when browser text is enlarged.
+   Desktop links can reflow; the fixed mobile bar keeps its existing layout. */
+.has-mobile-nav .navbar > .container { flex-wrap: wrap !important; }
+.has-mobile-nav .navbar > .container > .ms-auto { flex: 0 0 auto; margin-left: auto !important; }
+.has-mobile-nav .navbar-brand { max-width: 100%; }
 @media (max-width: 767.98px) {
     .has-mobile-nav { --bar-height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: var(--bar-height); }
-    .has-mobile-nav .navbar-brand { font-size: clamp(1.05rem, 5vw, 1.4rem); margin-right: auto; }
+    .has-mobile-nav .navbar-brand {
+        font-size: clamp(1.05rem, 5vw, 1.4rem);
+        margin-right: auto;
+        display: flex;
+        align-items: center;
+        gap: .25rem;
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: normal;
+    }
+    .has-mobile-nav .navbar-brand img { flex: 0 0 auto; }
+    .has-mobile-nav .navbar-brand span { min-width: 0; }
     .family-links {
         position: fixed;
         inset: auto 0 0;

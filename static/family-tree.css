@@ -23,14 +23,20 @@
 .family-stage{position:absolute;inset:0 auto auto 0;transform-origin:top left;--gen-label-width:60px}
 .family-tree-svg{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:0}
 .family-generation{position:absolute;left:8px;max-width:62px;transform:translateY(-50%);white-space:normal;font-size:.66rem;font-weight:600;color:var(--family-muted);line-height:1.2;z-index:1}
-.family-person-card{position:absolute;display:flex;align-items:center;gap:12px;width:var(--family-card-width);height:var(--family-card-height);transform:translate(-50%,-50%);box-sizing:border-box;padding:14px 13px;border:1px solid #c8d5e6;border-radius:13px;background:var(--family-surface);color:var(--family-text)!important;text-decoration:none!important;box-shadow:0 3px 12px #203b5a15;z-index:2;overflow:hidden}
+.family-person-card{position:absolute;display:flex;align-items:center;gap:12px;width:var(--family-card-width);height:var(--family-card-height);transform:translate(-50%,-50%);box-sizing:border-box;padding:8px 13px;container:family-card / inline-size;border:1px solid #c8d5e6;border-radius:13px;background:var(--family-surface);color:var(--family-text)!important;text-decoration:none!important;box-shadow:0 3px 12px #203b5a15;z-index:2;overflow:hidden}
 .family-person-card:hover{border-color:var(--family-primary);box-shadow:0 4px 16px #2c57952a}
 .family-person-card:focus-visible,.family-tool:focus-visible,.family-find-label select:focus-visible,.family-viewport:focus-visible{outline:3px solid #387ada;outline-offset:3px}
 .family-person-card.family-highlight{outline:4px solid #387ada;outline-offset:3px;box-shadow:0 3px 18px #387ada44}
-.family-person-initial{flex:0 0 49px;width:49px;height:49px;display:grid;place-items:center;color:#315eaa;background:#e8effb;border-radius:50%;font-weight:700;font-size:1.45rem;text-transform:uppercase}
-.family-person-text{min-width:0;display:grid;gap:5px;width:100%}.family-person-text strong{font-size:.94rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.family-person-dates{font-size:.78rem;color:var(--family-muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-.family-person-action{font-size:.72rem;color:var(--family-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.family-person-initial{flex:0 0 49px;width:49px;height:49px;display:grid;place-items:center;color:#315eaa;background:#e8effb;border-radius:50%;font-weight:700;font-size:min(1.45rem,26px);text-transform:uppercase;overflow:hidden}
+.family-person-text{min-width:0;display:grid;gap:4px;width:100%}.family-person-text strong{font-size:.94rem;line-height:1.16;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.family-person-dates{font-size:.78rem;line-height:1.15;color:var(--family-muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.family-person-action{font-size:.72rem;line-height:1.2;color:var(--family-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The diagram's card bounds stay fixed so the connecting lines do not move.
+   At enlarged text sizes, prioritize the person and dates over initials and the repeated
+   action hint; the full card remains the same accessible profile link. */
+@container family-card (max-width:13rem){.family-person-initial,.family-person-action{display:none}}
+@container family-card (max-width:10.75rem){.family-person-text strong{-webkit-line-clamp:2}.family-person-dates{-webkit-line-clamp:1}}
+
 .family-link-parent{fill:none;stroke:var(--family-line);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .family-link-spouse{fill:none;stroke:#956b94;stroke-width:2.7;stroke-dasharray:6 5;stroke-linecap:round;stroke-linejoin:round}
 .family-link-conflict{fill:none;stroke:#b98528;stroke-width:2.5;stroke-dasharray:3 5;stroke-linecap:round;stroke-linejoin:round}.family-link-other{fill:none;stroke:#a4a8b7;stroke-width:1.7;stroke-dasharray:3 5;stroke-linecap:round;stroke-linejoin:round;opacity:.8}

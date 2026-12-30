@@ -18,7 +18,7 @@
     </div>
     {% if preview is defined %}<div class="form-check mb-3"><input type="checkbox" class="form-check-input" id="confirmed" name="confirmed" value="yes" required><label class="form-check-label" for="confirmed">Подтверждаю добавление новых карточек и возможных дубликатов в указанное дерево</label></div>
     <button type="submit" class="btn btn-primary" name="action" value="confirm">Подтвердить импорт</button>
-    <a href="{{ url_for('main.import_gedcom') }}" class="btn btn-secondary">Выбрать другой файл</a>
+    <a href="{{ url_for('main.import_gedcom', tree_context=tree.id) }}" class="btn btn-secondary">Выбрать другой файл</a>
     {% else %}<button type="submit" class="btn btn-primary" name="action" value="preview">Проверить файл</button>{% endif %}
     <a href="{{ url_for('main.tree_detail') }}" class="btn btn-secondary">Отмена</a>
 </form>

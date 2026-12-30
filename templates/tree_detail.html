@@ -47,14 +47,14 @@
                 <button class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
-                <a class="btn btn-primary w-100" href="{{ url_for('main.import_gedcom') }}">Импортировать GEDCOM</a>
+                <a class="btn btn-primary w-100" href="{{ url_for('main.import_gedcom', tree_context=tree.id) }}">Импортировать GEDCOM</a>
                 <h3 class="fs-6 mt-4">Скачать из дерева «{{ tree.name }}»</h3>
                 <div class="list-group">
                     {% for endpoint, label in [('main.export_gedcom','Данные для других программ · GEDCOM'),
                         ('main.export_excel', 'Таблица персон · Excel'), ('main.export_pdf','Дерево · PDF'),
                         ('heritage.book','Семейная книга · PDF'), ('main.export_backup','Архив дерева · ZIP')] %}
                         {% if owner or endpoint != 'main.export_backup' %}
-                        <a class="list-group-item list-group-item-action" href="{{ url_for(endpoint) }}">{{ label }}</a>
+                        <a class="list-group-item list-group-item-action" href="{{ url_for(endpoint, tree_context=tree.id) }}">{{ label }}</a>
                         {% endif %}
                     {% endfor %}
                 </div>

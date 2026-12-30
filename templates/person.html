@@ -36,7 +36,7 @@
                 {% endif %}
                 <a href="{{ url_for('main.kinship_page', first=person.id) }}" class="dropdown-item">Найти родство</a>
                 <a href="{{ url_for('person.person_history', person_id=person.id) }}" class="dropdown-item">История изменений</a>
-                {% if full_access %}<a href="{{ url_for('main.export_pdf', start=person.id) }}" class="dropdown-item">Ветвь в PDF</a>{% endif %}
+                {% if full_access %}<a href="{{ url_for('main.export_pdf', start=person.id, tree_context=tree.id) }}" class="dropdown-item">Ветвь в PDF</a>{% endif %}
             </div>
         </div>
     </div>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card card-body mt-3">
+    <h1>Дерево изменилось</h1>
+    <p>Вы переключили дерево после открытия этой страницы. Чтобы не скачать и не импортировать данные другой семьи, операция остановлена.</p>
+    <p class="text-secondary">Текущее дерево: <strong>{{ tree.name }}</strong></p>
+    <p>Откройте его, выберите нужное дерево и повторите действие.</p>
+    <div><a class="btn btn-primary" href="{{ url_for('main.tree_detail') }}">Открыть текущее дерево</a></div>
+</div>
+{% endblock %}

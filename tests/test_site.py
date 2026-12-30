@@ -219,7 +219,7 @@ class SiteTest(unittest.TestCase):
         views = tree.split('aria-label="Вид дерева">')[1].split('</nav>')[0]
         self.assertEqual(views.count('<a '), 4)
         self.assertEqual(views.count('search='), 4)
-        self.assertIn('href="/tree/export/backup"', tree)
+        self.assertIn('href="/tree/export/backup?tree_context=1"', tree)
         self.assertIn('href="/tree/gallery?person=1"', self.a.get('/person/1').text)
         self.assertNotIn('id="sections"', self.app.test_client().get('/login').text)
 
@@ -227,9 +227,9 @@ class SiteTest(unittest.TestCase):
         for role in ('editor', 'viewer'):
             self.set_role(role)
             page = self.editor.get('/tree').text
-            for url in ('/tree/access', '/tree/activity', '/mail', '/tree/export/backup', '/admin'):
+            for url in ('/tree/access', '/tree/activity', '/mail', '/tree/export/backup?tree_context=2', '/admin'):
                 self.assertNotIn(f'href="{url}"', page)
-            for url in ('/tree/export/book', '/tree/export/pdf', '/marriage/add'):
+            for url in ('/tree/export/book?tree_context=2', '/tree/export/pdf?tree_context=2', '/marriage/add'):
                 self.assertEqual(f'href="{url}"' in page, role == 'editor')
             self.assertIn('href="/tree/documents"', page)
         self.app.config.update(SITE_ADMIN_IDS={3}, MAIL_ADMIN_IDS={3})

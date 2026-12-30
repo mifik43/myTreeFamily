@@ -26,6 +26,14 @@ READ_ONLY = {
 }
 
 
+# The exchange dialog and PDF links describe a specific tree. A stale
+# tab must not silently export another family after a switch elsewhere.
+EXCHANGE_GET = {
+    'main.import_gedcom', 'main.export_gedcom', 'main.export_excel',
+    'main.export_pdf', 'main.export_backup', 'heritage.book',
+}
+
+
 def authored_ids(tree):
     return set(db.session.scalars(db.select(AuditLog.person_id).join(Person).filter(
         Person.tree_id == tree.id, AuditLog.user_id == current_user.id,
@@ -50,6 +58,14 @@ def check_access():
         if request.form.get('tree_context', type=int) != tree.id:
             abort(409, 'Дерево изменилось. Откройте нужное дерево и повторите действие.')
     role = tree_role(tree)
+    if (request.method in ('GET', 'HEAD') and request.endpoint in EXCHANGE_GET
+            and role in ('owner', 'editor')
+            and (request.endpoint != 'main.export_backup' or role == 'owner')
+            and 'tree_context' in request.args
+            and request.args.getlist('tree_context') != [str(tree.id)]):
+        # Do not switch on a GET or reveal information about the old tree.
+        # Legacy context-free URLs retain their original role checks.
+        return render_template('exchange_context_conflict.html', tree=tree), 409
     if role in ('owner', 'editor') or request.endpoint in ('main.save_positions', 'library.favorite', 'search.open_result'):
         return
     if request.method in ('GET', 'HEAD') and request.endpoint in READ_ONLY:

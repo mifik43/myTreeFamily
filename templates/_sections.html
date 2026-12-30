@@ -1,5 +1,5 @@
 {% macro section_link(endpoint, label, count=0) %}
-    <a class="dropdown-item" href="{{ url_for(endpoint) }}"
+    <a class="dropdown-item" href="{{ url_for(endpoint, tree_context=active_tree.id) if endpoint == 'heritage.book' else url_for(endpoint) }}"
        {% if request.endpoint == endpoint %}aria-current="page"
        {% elif request.blueprint == 'gallery' and endpoint == 'gallery.index' %}aria-current="location"{% endif %}>
         {{ label }}{% if count %} <span class="badge rounded-pill text-bg-warning">{{ count }}</span>{% endif %}

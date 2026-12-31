@@ -1898,6 +1898,45 @@ class SiteTest(unittest.TestCase):
         self.a.post('/person/1/delete')
         self.assertIn('Найдено · 3', self.a.get(url).text)
 
+    def test_search_pagination_ranges_and_stale_page(self):
+        with self.app.app_context():
+            # Only synthetic records. The same query must obey the
+            # existing section/scope visibility on every page.
+            db.session.add_all(Person(tree_id=3, surname='Найденные', name=f'Персона{i:02}', gender='M')
+                               for i in range(25))
+            db.session.add_all(Person(tree_id=2, surname='Найденные', name=f'Другая{i:02}', gender='F')
+                               for i in range(17))
+            db.session.add(Person(tree_id=1, surname='Найденные', name='Не видимый', gender='F'))
+            db.session.commit()
+        c = self.client(3)
+        query = '/search?q=Найденные&section=people&scope=all'
+        last = c.get(query + '&page=999', follow_redirects=True)
+        self.assertEqual(len(last.history), 1)
+        self.assertEqual(last.history[0].status_code, 302)
+        self.assertEqual(last.request.args.get('page'), '3')
+        self.assertEqual(last.request.args.get('q'), 'Найденные')
+        self.assertEqual(last.request.args.get('section'), 'people')
+        self.assertEqual(last.request.args.get('scope'), 'all')
+        self.assertIn('Показано 41–42 из 42', last.text)
+        self.assertIn('Страница 3 из 3', last.text)
+        self.assertNotIn('Попробуйте сократить запрос', last.text)
+        self.assertNotIn('Далее →', last.text)
+        first = c.get(query)
+        self.assertIn('Найдено · 42', first.text)
+        self.assertIn('Показано 1–20 из 42', first.text)
+        self.assertIn('Страница 1 из 3', first.text)
+        self.assertNotIn('Не видимый', first.text)
+        second = c.get(query + '&page=2')
+        self.assertIn('Показано 21–40 из 42', second.text)
+        self.assertIn('Страница 2 из 3', second.text)
+        self.assertIn('← Назад', second.text)
+        self.assertIn('Далее →', second.text)
+        empty = c.get('/search?q=Несуществующий&section=people&scope=all&page=999')
+        self.assertEqual(empty.status_code, 200)
+        self.assertIn('Найдено · 0', empty.text)
+        self.assertNotIn('Страница 999', empty.text)
+        self.assertNotIn('← Назад', empty.text)
+
     def test_activity_owner_filters_and_private_logins(self):
         from models import Activity
         _, token = self.invite('viewer')

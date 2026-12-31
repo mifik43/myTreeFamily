@@ -83,6 +83,7 @@ jobs:
           python tests/browser_statistics_layout.py
           python tests/browser_header_readability.py
           python tests/browser_search_result_access.py
+          python tests/browser_search_pagination.py
           python tests/browser_marriage_edit_guard.py
           python tests/browser_memory_upload.py
           python tests/browser_questionnaire_https.py

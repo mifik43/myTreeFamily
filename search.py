@@ -126,8 +126,16 @@ def index():
                     snippet = ('…' if start else '') + text[start:start+190] + ('…' if len(text) > start+190 else '')
                     results.append(dict(tree=source, kind=kind, key=key, title=title, parent=parent,
                                         snippet=snippet, url=destination(kind, key, parent)))
+    # A bookmark can outlive a change in the result count. Keep the
+    # original filters and return to the last existing page, not an empty
+    # page that incorrectly suggests changing a perfectly valid query.
+    pages = (count + PER_PAGE - 1) // PER_PAGE
+    if pages and page > pages:
+        return redirect(url_for('search.index', q=query, scope=scope, section=section, page=pages))
+    start = (page - 1) * PER_PAGE + 1 if results else 0
     return render_template('search.html', tree=tree, results=results, query=query, scope=scope,
-                           sections=SECTIONS, section=section, page=page, total=count, more=count > page * PER_PAGE)
+                           sections=SECTIONS, section=section, page=page, total=count, pages=pages,
+                           start=start, end=start + len(results) - 1 if results else 0)
 
 
 def live_result(tree, kind, key):

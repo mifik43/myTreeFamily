@@ -1,5 +1,14 @@
 {% extends "base.html" %}
 {% from "_family_forms.html" import context %}
+{% macro result_pages(position) %}
+{% if pages > 1 %}
+<nav class="search-results-pages" aria-label="Страницы результатов поиска · {{ position }}">
+    <span class="text-secondary">Страница {{ page }} из {{ pages }}</span>
+    {% if page > 1 %}<a class="btn btn-outline-primary" rel="prev" href="{{ url_for('search.index', q=query, scope=scope, section=section, page=page-1) }}">← Назад</a>{% endif %}
+    {% if page < pages %}<a class="btn btn-outline-primary" rel="next" href="{{ url_for('search.index', q=query, scope=scope, section=section, page=page+1) }}">Далее →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
 {% block content %}
 <a href="{{ url_for('main.index') }}">← {{ tree.name }}</a>
 <h1 class="mt-3">Поиск по сайту</h1>
@@ -22,6 +31,8 @@
 </form>
 {% if query %}
 <h2>Найдено · {{ total }}</h2>
+{% if results %}<p class="text-secondary mb-2">Показано {{ start }}–{{ end }} из {{ total }}</p>{% endif %}
+{{ result_pages("начало") }}
 {% for r in results %}
 <article class="card card-body mb-2">
     <div class="small text-secondary mb-1">{{ sections[r.kind] }} · {{ r.tree.name }}</div>
@@ -44,9 +55,6 @@
     {% if r.snippet %}<p class="mb-0">{{ r.snippet }}</p>{% endif %}
 </article>
 {% else %}<p>Попробуйте сократить запрос или выбрать все разделы.</p>{% endfor %}
-<nav class="d-flex gap-3 mt-4">
-    {% if page > 1 %}<a href="{{ url_for('search.index', q=query, scope=scope, section=section, page=page-1) }}">← Назад</a>{% endif %}
-    {% if more %}<a href="{{ url_for('search.index', q=query, scope=scope, section=section, page=page+1) }}">Далее →</a>{% endif %}
-</nav>
+{{ result_pages("конец") }}
 {% endif %}
 {% endblock %}

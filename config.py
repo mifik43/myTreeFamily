@@ -57,6 +57,8 @@ class Config:
     MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER') or MAIL_USERNAME or 'noreply@localhost'
     MAIL_SUPPRESS_SEND = os.environ.get('MAIL_SUPPRESS_SEND', 'true').lower() not in ('false', '0')
+    DEVELOPER_FEEDBACK_TO = os.environ.get('DEVELOPER_FEEDBACK_TO', '').strip()
+    DEVELOPER_FEEDBACK_RATE_FILE = os.environ.get('DEVELOPER_FEEDBACK_RATE_FILE', '')
     SITE_ADMIN_IDS = {int(v.strip()) for v in os.environ.get('SITE_ADMIN_IDS', '').split(',') if v.strip()}
     # The inspection permission is independent of ordinary site administration.
     SITE_TREE_INSPECTOR_EMAIL = os.environ.get('SITE_TREE_INSPECTOR_EMAIL', '').strip()

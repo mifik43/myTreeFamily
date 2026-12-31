@@ -76,6 +76,7 @@
                                 <button type="submit" class="dropdown-item">Моё личное дерево</button>
                             </form>
                             {% if current_user.is_confirmed %}<a class="dropdown-item" href="{{ url_for('main.new_tree') }}">Создать отдельное дерево</a>{% endif %}
+                            <a class="dropdown-item" href="{{ url_for('developer_feedback.compose') }}">Написать разработчику</a>
                             {% if mail_admin and role != 'owner' %}<a class="dropdown-item" href="{{ url_for('mailing.compose') }}">Почта</a>{% endif %}
                             {% if can_administer %}<a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">Управление</a>{% endif %}
                             <hr class="dropdown-divider">

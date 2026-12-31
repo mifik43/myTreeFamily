@@ -19,6 +19,9 @@ class FamilyRequest(Request):
             from gedcom import MAX_GEDCOM_BYTES
             limit = MAX_GEDCOM_BYTES + 64 * 1024
             return min(default or limit, limit)
+        if self.endpoint == 'developer_feedback.compose':
+            from developer_feedback import REQUEST_LIMIT
+            return min(default or REQUEST_LIMIT, REQUEST_LIMIT)
         if self.endpoint == 'main.new_tree':
             return min(default or 16384, 16384)
         if self.endpoint in ('forms.answer', 'forms.suggest'):
@@ -109,6 +112,7 @@ def create_app(config=None):
     from accounts import accounts_bp
     from administration import admin_bp
     from documents import documents_bp
+    from developer_feedback import feedback_bp
     from occasions import occasions_bp
     from gallery import gallery_bp
     from journeys import journeys_bp
@@ -132,6 +136,7 @@ def create_app(config=None):
     app.register_blueprint(accounts_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(documents_bp)
+    app.register_blueprint(feedback_bp)
     app.register_blueprint(occasions_bp)
     app.register_blueprint(gallery_bp)
     app.register_blueprint(journeys_bp)

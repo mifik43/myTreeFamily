@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Написать разработчику</h1>
+<p class="text-secondary">Сообщите о проблеме или предложите улучшение. Разработчику будет передан только введённый здесь текст, без автоматически добавленных сведений о профиле и дереве.</p>
+{% if error %}<div class="alert alert-warning" role="alert">{{ error }}</div>{% endif %}
+{% if not available %}<div class="alert alert-secondary" role="status">Приём сообщений по почте сейчас недоступен.</div>{% endif %}
+<form method="post" class="card card-body developer-feedback-form" action="{{ url_for('developer_feedback.compose') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="feedback-subject">Тема</label>
+    <input id="feedback-subject" class="form-control mb-3" name="subject" required maxlength="{{ subject_limit }}" value="{{ subject }}" placeholder="Кратко опишите вопрос">
+    <label class="form-label" for="feedback-message">Сообщение</label>
+    <textarea id="feedback-message" class="form-control mb-2" name="message" rows="8" required maxlength="{{ message_limit }}" aria-describedby="feedback-help">{{ message }}</textarea>
+    <p id="feedback-help" class="small text-secondary mb-3">До {{ message_limit }} символов. Не добавляйте пароли, данные родственников или другие конфиденциальные сведения. Если хотите получить ответ, укажите контакт самостоятельно.</p>
+    <button class="btn btn-primary feedback-submit" type="submit" {% if not available %}disabled{% endif %}>Отправить сообщение</button>
+</form>
+{% endblock %}

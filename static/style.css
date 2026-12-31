@@ -282,6 +282,9 @@ h2, h3 { font-size: 1.5rem; }
 .form-check-input:checked { background-color: #186353; border-color: #186353; }
 .form-control:focus, .form-select:focus { border-color: #39846c; box-shadow: 0 0 0 3px #39846c26; }
 .search-bar .form-control { flex-basis: 18rem; }
+.developer-feedback-form { max-width: 46rem; }
+.developer-feedback-form .form-control { min-height: 44px; }
+.developer-feedback-form .feedback-submit { min-height: 44px; white-space: normal; align-self: flex-start; max-width: 100%; }
 /* Even at enlarged text the previous/next controls wrap inside the page. */
 .search-results-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .75rem; }
 .search-results-pages > span { flex: 1 1 100%; }
